@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "decon-triage"
+version = "2.2.0"
+description = "Causal triage and delayed-feedback auditing for static PE streams"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "scikit-learn", "torch"]
+
+[project.optional-dependencies]
+cloud = ["lightgbm", "py-tlsh", "wandb", "gcsfs"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-p no:cacheprovider"
+testpaths = ["tests"]

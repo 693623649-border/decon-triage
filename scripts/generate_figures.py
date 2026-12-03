@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.gridspec as gridspec
+import matplotlib.pyplot as plt
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA_PATH = ROOT / "manuscript" / "data" / "paper3_frozen_tables.json"
+FIG_DIR = ROOT / "figures"
+
+C_BLUE = "#0072B2"
+C_TEAL = "#009E73"
+C_RED = "#D55E00"
+C_AMBER = "#E69F00"
+C_PURPLE = "#CC79A7"
+
+
+def configure_style() -> None:
+    plt.rcParams.update(
+        {
+            "font.family": "DejaVu Sans",
+            "font.size": 9.0,
+            "axes.titlesize": 9.6,
+            "axes.titleweight": "bold",
+            "axes.labelsize": 9.0,
+            "xtick.labelsize": 8.0,
+            "ytick.labelsize": 8.0,
+            "legend.fontsize": 7.5,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "axes.edgecolor": "#333333",
+            "axes.linewidth": 0.8,
+            "grid.color": "#D9DFE6",
+            "grid.linestyle": "--",
+            "grid.linewidth": 0.6,
+            "figure.dpi": 150,
+            "savefig.bbox": "tight",
+            "savefig.pad_inches": 0.08,
+            "pdf.fonttype": 42,
+            "ps.fonttype": 42,
+        }
+    )
+
+
+def save_both(fig: plt.Figure, stem: str) -> None:
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIG_DIR / f"{stem}.pdf")
+    fig.savefig(FIG_DIR / f"{stem}.png", dpi=300)
+    plt.close(fig)
+
+
+def make_fig1_coverage_vs_upper_bound(data: dict) -> None:
+    ub = data["day30_upper_bounds"]
+    groups = [
+        ("EMBER2024\n$\\beta=1\\%$ (E1)", ub["E1"]["by_config"]["EMBER2024_b0.01_d7"]),
+        ("EMBER2024\n$\\beta=5\\%$ (E1)", ub["E1"]["by_config"]["EMBER2024_b0.05_d7"]),
+        ("ResMLP\n$\\beta=5\\%$ (E1)", ub["E1_resmlp_robustness"]["by_config"]["EMBER2024_b0.05_d7"]),
+        ("BODMAS\n$\\beta=1\\%$ (E5)", ub["E5"]["by_config"]["BODMAS_b0.01_d7"]),
+        ("BODMAS\n$\\beta=5\\%$ (E5)", ub["E5"]["by_config"]["BODMAS_b0.05_d7"]),
+    ]
+    labels = [g[0] for g in groups]
+    allow_u = [g[1]["allow_upper_med"] for g in groups]
+    allow_t = [g[1]["allow_true_med"] for g in groups]
+    block_u = [g[1]["block_upper_med"] for g in groups]
+    block_t = [g[1]["block_true_med"] for g in groups]
+
+    x = np.arange(len(labels))
+    w = 0.34
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.75), gridspec_kw={"wspace": 0.25})
+
+    b1 = ax1.bar(x - w / 2, allow_u, width=w, color=C_RED, alpha=0.86, label="Day-30 Serfling Upper Bound", zorder=3)
+    b2 = ax1.bar(x + w / 2, allow_t, width=w, color=C_BLUE, label="Realized True Cohort FOR", zorder=3)
+    ax1.axhline(1.0, color="#1B7A3D", linestyle="--", linewidth=1.1, zorder=4, label=r"Operational Target ($\alpha_0 = 1.0$%)")
+    for bar, val in zip(b1, allow_u):
+        ax1.text(bar.get_x() + bar.get_width() / 2, val + 1.8, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.5, fontweight="bold", color=C_RED)
+    for bar, val in zip(b2, allow_t):
+        ax1.text(bar.get_x() + bar.get_width() / 2, val + 1.8, f"{val:.2f}%", ha="center", va="bottom", fontsize=7.2, color=C_BLUE)
+
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(labels)
+    ax1.set_ylim(0, 108)
+    ax1.set_ylabel("Auto-Allow Risk / Upper Bound (%)")
+    ax1.set_title("(a) Auto-Allow Stratum (FOR) at $\\Delta=7$ d\n[100% Coverage (68/68), Yet 20$\\times$–88$\\times$ Above Target]", pad=48)
+    ax1.grid(axis="y", zorder=0)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=7.2, frameon=True, facecolor="white", framealpha=0.96)
+
+    b3 = ax2.bar(x - w / 2, block_u, width=w, color=C_AMBER, alpha=0.92, label="Day-30 Serfling Upper Bound", zorder=3)
+    b4 = ax2.bar(x + w / 2, block_t, width=w, color=C_TEAL, label="Realized True Cohort FDR", zorder=3)
+    ax2.axhline(2.0, color="#1B7A3D", linestyle="--", linewidth=1.1, zorder=4, label=r"Operational Target ($\alpha_1 = 2.0$%)")
+    for bar, val in zip(b3, block_u):
+        ax2.text(bar.get_x() + bar.get_width() / 2, val + 1.8, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.5, fontweight="bold", color="#9A6200")
+    for bar, val in zip(b4, block_t):
+        ax2.text(bar.get_x() + bar.get_width() / 2, val + 1.8, f"{val:.2f}%", ha="center", va="bottom", fontsize=7.2, color=C_TEAL)
+
+    ax2.text(
+        1.05,
+        79.0,
+        f"Pooled E1 medians:\nAllow {ub['E1']['allow_upper_med']:.2f}% (true {ub['E1']['allow_true_med']:.2f}%)\n"
+        f"Block {ub['E1']['block_upper_med']:.2f}% (true {ub['E1']['block_true_med']:.2f}%)\n"
+        f"Coverage: 68/68 fixed, 68/68 replay",
+        ha="center",
+        va="center",
+        fontsize=7.3,
+        bbox=dict(boxstyle="round,pad=0.35", facecolor="#F4F9FD", edgecolor=C_BLUE, lw=0.9),
+        zorder=5,
+    )
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(labels)
+    ax2.set_ylim(0, 114)
+    ax2.set_ylabel("Auto-Block Risk / Upper Bound (%)")
+    ax2.set_title("(b) Auto-Block Stratum (FDR) at $\\Delta=7$ d\n[BODMAS $\\beta=1\\%$ Upper Bound Saturates at 100%]", pad=48)
+    ax2.grid(axis="y", zorder=0)
+    ax2.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=7.2, frameon=True, facecolor="white", framealpha=0.96)
+
+    save_both(fig, "fig1_coverage_vs_upper_bound")
+
+
+def make_fig2_equal_budget_60pairs(data: dict) -> None:
+    e1 = data["paired_vs_retrain"]["E1"]
+    e5 = data["paired_vs_retrain"]["E5"]
+
+    labels = [f"$\\beta$={int(r['key'][3]*100)}%\n$\\Delta$={r['key'][4]}d" for r in e1]
+    x = np.arange(len(labels))
+    w = 0.36
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.45), gridspec_kw={"wspace": 0.28})
+
+    e1_ar = [r["ar_diff_mean"] for r in e1]
+    e1_lo = [r["ar_diff_mean"] - r["ar_diff_min"] for r in e1]
+    e1_hi = [r["ar_diff_max"] - r["ar_diff_mean"] for r in e1]
+
+    e5_ar = [r["ar_diff_mean"] for r in e5]
+    e5_lo = [r["ar_diff_mean"] - r["ar_diff_min"] for r in e5]
+    e5_hi = [r["ar_diff_max"] - r["ar_diff_mean"] for r in e5]
+
+    b1 = ax1.bar(x - w / 2, e1_ar, width=w, yerr=[e1_lo, e1_hi], capsize=2.5, color=C_RED, alpha=0.88,
+                 label="EMBER2024 E1 (30/30 pairs higher)", zorder=3, error_kw={"lw": 0.9})
+    b2 = ax1.bar(x + w / 2, e5_ar, width=w, yerr=[e5_lo, e5_hi], capsize=2.5, color=C_AMBER, alpha=0.92,
+                 label="BODMAS E5 (30/30 pairs higher)", zorder=3, error_kw={"lw": 0.9})
+    ax1.axhline(0.0, color="#222222", linewidth=0.9, zorder=4)
+    for bar, val, hi in zip(b1, e1_ar, e1_hi):
+        ax1.text(bar.get_x() + bar.get_width() / 2, val + hi + 0.06, f"+{val:.2f}", ha="center", va="bottom", fontsize=7.3, fontweight="bold", color=C_RED)
+    for bar, val, hi in zip(b2, e5_ar, e5_hi):
+        ax1.text(bar.get_x() + bar.get_width() / 2, val + hi + 0.05, f"+{val:.2f}", ha="center", va="bottom", fontsize=7.0, color="#8A5600")
+
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(labels)
+    ax1.set_ylim(-0.05, 3.05)
+    ax1.set_ylabel(r"$\Delta$ Auto-Disposition Error (pp, DeCon $-$ Retrain)")
+    ax1.set_title("(a) Equal-Budget Auto-Error Penalty\n(Higher = Worse; 60/60 Paired Runs Higher)")
+    ax1.grid(axis="y", zorder=0)
+    ax1.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.96)
+
+    e1_m = [r["mec_diff_mean"] for r in e1]
+    e1_mlo = [r["mec_diff_mean"] - r["mec_diff_min"] for r in e1]
+    e1_mhi = [r["mec_diff_max"] - r["mec_diff_mean"] for r in e1]
+
+    e5_m = [r["mec_diff_mean"] for r in e5]
+    e5_mlo = [r["mec_diff_mean"] - r["mec_diff_min"] for r in e5]
+    e5_mhi = [r["mec_diff_max"] - r["mec_diff_mean"] for r in e5]
+
+    b3 = ax2.bar(x - w / 2, e1_m, width=w, yerr=[e1_mlo, e1_mhi], capsize=2.5, color=C_BLUE, alpha=0.88,
+                 label="EMBER2024 E1 (30/30 pairs lower)", zorder=3, error_kw={"lw": 0.9})
+    b4 = ax2.bar(x + w / 2, e5_m, width=w, yerr=[e5_mlo, e5_mhi], capsize=2.5, color=C_TEAL, alpha=0.88,
+                 label="BODMAS E5 (29/30 pairs lower)", zorder=3, error_kw={"lw": 0.9})
+    ax2.axhline(0.0, color="#222222", linewidth=0.9, zorder=4)
+    for bar, val, lo in zip(b3, e1_m, e1_mlo):
+        ax2.text(bar.get_x() + bar.get_width() / 2, val - lo - 0.10, f"{val:.2f}", ha="center", va="top", fontsize=7.3, fontweight="bold", color=C_BLUE)
+    for bar, val, lo in zip(b4, e5_m, e5_mlo):
+        ax2.text(bar.get_x() + bar.get_width() / 2, val - lo - 0.08, f"{val:.2f}", ha="center", va="top", fontsize=7.0, color=C_TEAL)
+
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(labels)
+    ax2.set_ylim(-4.65, 0.35)
+    ax2.set_ylabel(r"$\Delta\,\mathrm{MEC}_w$ Capture Rate (pp, DeCon $-$ Retrain)")
+    ax2.set_title("(b) Equal-Budget Malicious Error Capture Gap\n(Lower = Worse; 59/60 Paired Runs Lower)")
+    ax2.grid(axis="y", zorder=0)
+    ax2.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.96)
+
+    save_both(fig, "fig2_equal_budget_60pairs")
+
+
+def make_fig3_coupled_design_e3(data: dict) -> None:
+    e1_5_7 = data["all_baselines_means"]["E1|lightgbm|EMBER2024|0.05|7|baseline_clean"]
+    e3_5_7 = data["e3_ablations"]["E3|lightgbm|EMBER2024|0.05|7|baseline_clean"]
+
+    arms = [
+        ("DeCon\nFull", e1_5_7["DeCon-Triage"]["auto_err"], e1_5_7["DeCon-Triage"]["MEC_w"], C_RED),
+        ("No-Infl.\n(2b Pess.)", e3_5_7["No-Inflight-Controller-2b"]["auto_err"], e3_5_7["No-Inflight-Controller-2b"]["MEC_w"], C_PURPLE),
+        ("No-Infl.\n(2a Unadj.)", e3_5_7["No-Inflight-Controller-2a"]["auto_err"], e3_5_7["No-Inflight-Controller-2a"]["MEC_w"], C_AMBER),
+        ("No-Audit\n($B_{\\mathrm{tri}}$=684)", e3_5_7["No-Audit-Strata"]["auto_err"], e3_5_7["No-Audit-Strata"]["MEC_w"], C_TEAL),
+        ("Weekly\nRetrain", e1_5_7["Sliding-Retrain-LGBM (Weekly)"]["auto_err"], e1_5_7["Sliding-Retrain-LGBM (Weekly)"]["MEC_w"], C_BLUE),
+    ]
+    names = [a[0] for a in arms]
+    ars = [a[1] for a in arms]
+    mecs = [a[2] for a in arms]
+    cols = [a[3] for a in arms]
+    x = np.arange(len(names))
+
+    fig = plt.figure(figsize=(12.2, 5.1))
+    gs = gridspec.GridSpec(2, 2, width_ratios=[1.22, 1.0], height_ratios=[1.0, 1.0], wspace=0.28, hspace=0.68)
+    ax1 = fig.add_subplot(gs[:, 0])
+    ax2_top = fig.add_subplot(gs[0, 1])
+    ax2_bot = fig.add_subplot(gs[1, 1])
+
+    w = 0.36
+    b1 = ax1.bar(x - w / 2, ars, width=w, color=cols, alpha=0.90, edgecolor="#222222", linewidth=0.5, zorder=3)
+    b2 = ax1.bar(x + w / 2, mecs, width=w, color=cols, alpha=0.45, hatch="//", edgecolor="#222222", linewidth=0.6, zorder=3)
+    for bar, v in zip(b1, ars):
+        ax1.text(bar.get_x() + bar.get_width() / 2, v + 0.08, f"{v:.2f}%", ha="center", va="bottom", fontsize=7.3, fontweight="bold")
+    for bar, v in zip(b2, mecs):
+        ax1.text(bar.get_x() + bar.get_width() / 2, v + 0.08, f"{v:.2f}%", ha="center", va="bottom", fontsize=7.3)
+
+    ax1.annotate(
+        "5.22$\\times$ $\\mathrm{MEC}_w$ jump\n(0.416% $\\to$ 2.172%)\nwith IDENTICAL $B_{\\mathrm{tri}}=684$",
+        xy=(3 + w / 2, 2.38),
+        xytext=(1.15, 4.55),
+        fontsize=7.6,
+        ha="center",
+        bbox=dict(boxstyle="round,pad=0.34", facecolor="#EEF8F4", edgecolor=C_TEAL, lw=1.0),
+        arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.1),
+        zorder=5,
+    )
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(names, fontsize=8.0)
+    ax1.set_ylim(0, 5.40)
+    ax1.set_ylabel("5-Seed Mean Rate (%)")
+    ax1.set_title("(a) EMBER2024 E3 Ablation ($\\beta=5\\%, \\Delta=7$ d)\nSolid: Auto-Error (%) | Hatched: $\\mathrm{MEC}_w$ (%)")
+    ax1.grid(axis="y", zorder=0)
+
+    y_t = np.arange(3)
+    t_labs = ["DeCon Full", "No-Audit-Strata", "Weekly Retrain"]
+    tri_vals = [684, 684, 911]
+    aud_vals = [227, 0, 0]
+    unused_vals = [0, 227, 0]
+    ax2_top.barh(y_t, tri_vals, color=C_BLUE, height=0.54, label="Triage ($B_{\\mathrm{tri}}$)")
+    ax2_top.barh(y_t, aud_vals, left=tri_vals, color=C_RED, height=0.54, label="Audit ($B_{\\mathrm{aud}}$)")
+    ax2_top.barh(y_t, unused_vals, left=tri_vals, color="#D5DCE4", hatch="..", edgecolor="#666666", height=0.54, label="Unused (NOT reallocated)")
+    for yi, tv, av, uv in zip(y_t, tri_vals, aud_vals, unused_vals):
+        ax2_top.text(tv / 2, yi, f"{tv}", ha="center", va="center", color="white", fontsize=7.8, fontweight="bold")
+        if av > 0:
+            ax2_top.text(tv + av / 2, yi, f"{av}", ha="center", va="center", color="white", fontsize=7.8, fontweight="bold")
+        if uv > 0:
+            ax2_top.text(tv + uv / 2, yi, "227 unused", ha="center", va="center", color="#222222", fontsize=7.0, fontweight="bold")
+    ax2_top.set_yticks(y_t)
+    ax2_top.set_yticklabels(t_labs, fontsize=7.9)
+    ax2_top.invert_yaxis()
+    ax2_top.set_xlim(0, 960)
+    ax2_top.set_xlabel("Weekly Ticket Allocation ($B_{\\mathrm{cap}}=911$)", fontsize=8.0)
+    ax2_top.set_title("(b1) Mechanism 1: Removed Audit Slots Are NOT Reallocated", fontsize=8.6, fontweight="bold", pad=22)
+    ax2_top.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3, fontsize=6.9, frameon=False)
+
+    r_full = e3_5_7["No-Inflight-Controller-2a"]["R_cal_s42"]
+    r_noaud = e3_5_7["No-Audit-Strata"]["R_cal_s42"]
+    xb = np.arange(2)
+    wb = 0.34
+    ax2_bot.bar(xb - wb / 2, [100 * r_full[0], 100 * r_full[1]], width=wb, color=C_RED, label="DeCon Full ($R_{\\mathrm{cal}}$ above targets)")
+    ax2_bot.bar(xb + wb / 2, [100 * r_noaud[0], 100 * r_noaud[1]], width=wb, color=C_TEAL, label="No-Audit-Strata ($R_{\\mathrm{cal}} \\approx 0$)")
+    for xi, vf, vn in zip(xb, [100 * r_full[0], 100 * r_full[1]], [100 * r_noaud[0], 100 * r_noaud[1]]):
+        ax2_bot.text(xi - wb / 2, vf + 0.16, f"{vf:.2f}%", ha="center", va="bottom", fontsize=7.5, fontweight="bold", color=C_RED)
+        ax2_bot.text(xi + wb / 2, vn + 0.16, f"{vn:.3f}%", ha="center", va="bottom", fontsize=7.5, fontweight="bold", color=C_TEAL)
+    ax2_bot.set_xticks(xb)
+    ax2_bot.set_xticklabels([r"Allow Anchor $R_{\mathrm{cal,0}}$", r"Block Anchor $R_{\mathrm{cal,1}}$"], fontsize=8.2)
+    ax2_bot.set_ylim(0, 5.2)
+    ax2_bot.set_ylabel("Anchor Risk (%)", fontsize=8.0)
+    ax2_bot.set_title("(b2) Mechanism 2: Controller Anchor $R_{\\mathrm{cal}}$ Shifts Simultaneously", fontsize=8.6, fontweight="bold", pad=22)
+    ax2_bot.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=2, fontsize=7.0, frameon=False)
+
+    save_both(fig, "fig3_coupled_design_e3")
+
+
+def make_fig4_h3_drift_vs_packer(data: dict) -> None:
+    h3 = data["h3_by_config"]
+    ember = [r for r in h3 if r["key"][2] == "EMBER2024"]
+    bodmas = [r for r in h3 if r["key"][2] == "BODMAS"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.75), gridspec_kw={"width_ratios": [1.3, 1.0], "wspace": 0.28})
+
+    e_lgb_1 = [r for r in ember if r["key"][1] == "lightgbm" and r["key"][3] == 0.01]
+    e_lgb_5 = [r for r in ember if r["key"][1] == "lightgbm" and r["key"][3] == 0.05]
+    e_mlp = [r for r in ember if r["key"][1] == "resmlp"]
+
+    ax1.scatter([r["gain_pp"] for r in e_lgb_1], [r["packed_ratio"] for r in e_lgb_1], s=60, color=C_BLUE, marker="o",
+                edgecolor="white", linewidth=0.6, label=r"EMBER LGBM $\beta=1\%$ (11 cfgs)", zorder=4)
+    ax1.scatter([r["gain_pp"] for r in e_lgb_5], [r["packed_ratio"] for r in e_lgb_5], s=64, color=C_TEAL, marker="s",
+                edgecolor="white", linewidth=0.6, label=r"EMBER LGBM $\beta=5\%$ (11 cfgs)", zorder=4)
+    ax1.scatter([r["gain_pp"] for r in e_mlp], [r["packed_ratio"] for r in e_mlp], s=74, color=C_RED, marker="D",
+                edgecolor="white", linewidth=0.6, label=r"EMBER ResMLP $\beta=5\%$ (2 cfgs)", zorder=4)
+
+    ax1.axvline(0.0, color="#555555", linestyle="--", linewidth=0.9, zorder=2)
+    ax1.axhline(2.0, color="#B00020", linestyle="--", linewidth=1.2, zorder=3)
+    ax1.axhspan(0.0, 2.0, xmin=1.1 / 4.45, xmax=1.0, color="#E8F5E9", alpha=0.60, zorder=1)
+    ax1.text(
+        1.68,
+        1.50,
+        "H3 Joint Pass Region\n(Gain $>0$ AND Packer Ratio $\\leq 2\\times$)\n0 / 24 configs (0 / 120 seed runs)",
+        ha="center",
+        va="center",
+        fontsize=7.6,
+        fontweight="bold",
+        color="#1B5E20",
+        bbox=dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor="#2E7D32", alpha=0.95),
+        zorder=5,
+    )
+    ax1.text(
+        1.08,
+        3.44,
+        "Note: E4 stress variants coincide at shared (gain, ratio) coordinates",
+        ha="center",
+        va="center",
+        fontsize=7.0,
+        style="italic",
+        color="#444444",
+    )
+
+    ax1.set_xlim(-1.1, 3.35)
+    ax1.set_ylim(1.0, 3.65)
+    ax1.set_xlabel(r"Drifting Unseen-Family Capture Gain vs. FIFO ($\Delta\,\mathrm{MEC}_{\mathrm{du}}$, pp)")
+    ax1.set_ylabel("Packed-Benign Escalation Ratio (vs. Non-Packed)")
+    ax1.set_title("(a) EMBER2024 H3 Trade-off Across All 24 Configs\n(22/24 Gain vs. FIFO, 24/24 Breach 2$\\times$ Packer Cap)", pad=28)
+    ax1.grid(True, zorder=0)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, fontsize=7.0, frameon=True, facecolor="white", framealpha=0.96)
+
+    b_labs = [f"$\\beta$={int(r['key'][3]*100)}%\n$\\Delta$={r['key'][4]}d" for r in bodmas]
+    xb = np.arange(len(b_labs))
+    wb = 0.36
+    b_dec = [r["MEC_DeCon_pct"] for r in bodmas]
+    b_fif = [r["MEC_FIFO_pct"] for r in bodmas]
+    ax2.bar(xb - wb / 2, b_dec, width=wb, color=C_BLUE, label="DeCon-Triage (Drift Priority)", zorder=3)
+    ax2.bar(xb + wb / 2, b_fif, width=wb, color=C_AMBER, label="FIFO-Queue-No-Drift", zorder=3)
+    for xi, vd, vf in zip(xb, b_dec, b_fif):
+        if vd == 0.0 and vf == 0.0:
+            ax2.text(xi, 0.18, "0.00% / 0.00%", ha="center", va="bottom", fontsize=6.6, color="#444444")
+        else:
+            ax2.text(xi - wb / 2, vd + 0.16, f"{vd:.2f}%", ha="center", va="bottom", fontsize=7.0, color=C_BLUE)
+            ax2.text(xi + wb / 2, vf + 0.16, f"{vf:.2f}%", ha="center", va="bottom", fontsize=7.0, color="#8A5600")
+    ax2.set_xticks(xb)
+    ax2.set_xticklabels(b_labs)
+    ax2.set_ylim(0, 8.6)
+    ax2.set_ylabel("Drifting Unseen-Family Capture (%)")
+    ax2.set_title("(b) BODMAS External Replay ($n_{\\mathrm{du}}=745$)\n(Drift Priority Ties or Trails FIFO in 6/6 Settings)", pad=28)
+    ax2.grid(axis="y", zorder=0)
+    ax2.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=7.2, frameon=True, facecolor="white", framealpha=0.96)
+
+    save_both(fig, "fig4_h3_drift_vs_packer")
+
+
+def main() -> None:
+    configure_style()
+    with DATA_PATH.open() as fh:
+        data = json.load(fh)
+    make_fig1_coverage_vs_upper_bound(data)
+    make_fig2_equal_budget_60pairs(data)
+    make_fig3_coupled_design_e3(data)
+    make_fig4_h3_drift_vs_packer(data)
+    print("Regenerated 4 clean Paper 3 figures in", FIG_DIR)
+
+
+if __name__ == "__main__":
+    main()
