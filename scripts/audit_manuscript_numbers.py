@@ -62,6 +62,22 @@ def main() -> None:
     assert "68/68" in tex
     assert "1/3" in tex and "2/3" in tex and "0/14" in tex and "0/16" in tex and "4/24" in tex
 
+    m_abs = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex, re.DOTALL)
+    assert m_abs is not None, "Missing abstract environment"
+    abs_raw = m_abs.group(1)
+    abs_no_math = re.sub(r"\$[^$]+\$", " ", abs_raw)
+    abs_clean = re.sub(r"\\[a-zA-Z]+\{([^}]*)\}", r"\1", abs_no_math)
+    abs_clean = re.sub(r"\\[a-zA-Z]+", " ", abs_clean)
+    abs_words_alpha = len(re.findall(r"[A-Za-z]+", abs_clean))
+    abs_words_ws = len(abs_raw.split())
+    print(f"Abstract words: stripped_alpha={abs_words_alpha}, raw_ws={abs_words_ws} (target 180-220)")
+    assert 180 <= abs_words_alpha <= 220 and 180 <= abs_words_ws <= 220, (
+        f"Paper 3 abstract outside 180-220 word target: alpha={abs_words_alpha}, ws={abs_words_ws}"
+    )
+    assert "fig0_framework_architecture.pdf" in tex, "Missing new Fig 1 framework diagram"
+    assert "figs1_feedback_timeline.pdf" in supp, "Missing new Fig S1 feedback timeline diagram"
+    assert "5 \\times 172" in tex and "5 \\times 149" in tex, "Missing cumulative H3 denominators"
+    assert "Seed-42 illustrative" in tex and "5-seed mean rates" in tex, "Missing E3 figure mean vs seed-42 distinction"
     tab1_tex = (ROOT / "manuscript" / "tables" / "tab1_coverage_precision.tex").read_text()
     assert "wider than" not in tex.lower(), "Do not conflate U/target multiples with interval width"
     assert "wider than" not in tab1_tex.lower(), "Do not conflate U/target multiples with interval width in Table 1"
@@ -70,7 +86,7 @@ def main() -> None:
     assert "37.99" in tex and "39.63" in tex
     assert "Statements and Declarations" in tex
 
-    print("PAPER 3 AUDIT PASSED (0 missing/unused citations, 0 numeric discrepancies, all Review v3+v4 errata verified).")
+    print("PAPER 3 AUDIT PASSED (0 missing/unused citations, 0 numeric discrepancies, all Review v3+v4+v5 checks verified).")
 
 
 if __name__ == "__main__":

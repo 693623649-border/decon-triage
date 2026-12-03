@@ -8,9 +8,9 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib import gridspec, patches
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "manuscript" / "data" / "paper3_frozen_tables.json"
@@ -55,6 +55,402 @@ def save_both(fig: plt.Figure, stem: str) -> None:
     fig.savefig(FIG_DIR / f"{stem}.pdf")
     fig.savefig(FIG_DIR / f"{stem}.png", dpi=300)
     plt.close(fig)
+
+
+def _draw_box(
+    ax,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    text: str,
+    *,
+    fc: str = "#F7FAFC",
+    ec: str = "#2C3E50",
+    lw: float = 1.0,
+    fs: float = 7.4,
+    bold: bool = False,
+    tc: str = "#1A202C",
+    pad: float = 0.008,
+) -> None:
+    box = patches.FancyBboxPatch(
+        (x, y),
+        w,
+        h,
+        boxstyle=f"round,pad={pad},rounding_size=0.022",
+        facecolor=fc,
+        edgecolor=ec,
+        linewidth=lw,
+        zorder=3,
+    )
+    ax.add_patch(box)
+    ax.text(
+        x + w / 2,
+        y + h / 2,
+        text,
+        ha="center",
+        va="center",
+        fontsize=fs,
+        fontweight="bold" if bold else "normal",
+        color=tc,
+        linespacing=1.22,
+        zorder=4,
+    )
+
+
+def _draw_arrow(
+    ax,
+    x0: float,
+    y0: float,
+    x1: float,
+    y1: float,
+    *,
+    color: str = "#37474F",
+    lw: float = 1.15,
+    ls: str = "-",
+    rad: float = 0.0,
+) -> None:
+    ax.annotate(
+        "",
+        xy=(x1, y1),
+        xytext=(x0, y0),
+        arrowprops={
+            "arrowstyle": "-|>,head_length=0.45,head_width=0.26",
+            "color": color,
+            "lw": lw,
+            "linestyle": ls,
+            "connectionstyle": f"arc3,rad={rad}",
+        },
+        zorder=5,
+    )
+
+
+def make_fig0_framework_architecture() -> None:
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(12.6, 5.25), gridspec_kw={"width_ratios": [1.0, 1.15], "wspace": 0.14}
+    )
+    for ax in (ax1, ax2):
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        ax.axis("off")
+
+    ax1.set_title(
+        "(a) Per-File Tri-Way Triage Pipeline (Clock 1: Arrival)",
+        fontsize=9.6,
+        fontweight="bold",
+        pad=8,
+    )
+    _draw_box(
+        ax1,
+        0.04,
+        0.84,
+        0.92,
+        0.11,
+        "Arriving Windows PE Binary $x_t$ (Chronological Stream)\n"
+        "Causal Static Features: 2,568-d EMBER2024 / 2,381-d BODMAS",
+        fc="#EEF4FA",
+        ec=C_BLUE,
+        bold=True,
+        fs=7.0,
+    )
+    _draw_box(
+        ax1,
+        0.04,
+        0.65,
+        0.92,
+        0.11,
+        "Frozen Base Classifier + Val-Only Calibration\n"
+        "Risk Score $\\hat{p}_t \\in [0, 1]$  |  5-Group Welford PE Drift $\\tilde{d}_{\\mathrm{grp}}(x_t)$",
+        fc="#F7FAFC",
+        ec="#4A5568",
+        fs=7.0,
+    )
+    _draw_box(
+        ax1,
+        0.06,
+        0.46,
+        0.88,
+        0.11,
+        "Dual-Threshold Risk Gate ($\\lambda_w^0, \\lambda_w^1$)\n"
+        "Targets: Auto-Allow FOR $\\leq 1\\%$, Auto-Block FDR $\\leq 2\\%$",
+        fc="#FFF8E6",
+        ec="#B7791F",
+        bold=True,
+        fs=7.0,
+    )
+    _draw_arrow(ax1, 0.50, 0.832, 0.50, 0.768)
+    _draw_arrow(ax1, 0.50, 0.642, 0.50, 0.578)
+
+    _draw_box(
+        ax1,
+        0.02,
+        0.20,
+        0.28,
+        0.16,
+        "Allow ($\\hat{p}_t \\leq \\lambda_w^0$)\n"
+        "Stratum $\\mathcal{S}_{w,0}$\n"
+        "Label CENSORED\nunless audited",
+        fc="#E8F5E9",
+        ec=C_TEAL,
+        fs=6.8,
+    )
+    _draw_box(
+        ax1,
+        0.33,
+        0.20,
+        0.34,
+        0.16,
+        "Escalate ($\\lambda_w^0 < \\hat{p}_t < \\lambda_w^1$)\n"
+        "Drift-Weighted Queue $S_{\\mathrm{esc}}$\n"
+        "Admitted under $B_{\\mathrm{tri}}$\n(overflow $\\to \\tau_{\\mathrm{fb}}=1/6$)",
+        fc="#EBF4FF",
+        ec=C_BLUE,
+        bold=True,
+        fs=6.7,
+    )
+    _draw_box(
+        ax1,
+        0.70,
+        0.20,
+        0.28,
+        0.16,
+        "Block ($\\hat{p}_t \\geq \\lambda_w^1$)\n"
+        "Stratum $\\mathcal{S}_{w,1}$\n"
+        "Label CENSORED\nunless audited",
+        fc="#FDECE8",
+        ec=C_RED,
+        fs=6.8,
+    )
+    _draw_arrow(ax1, 0.28, 0.452, 0.16, 0.368, color=C_TEAL)
+    _draw_arrow(ax1, 0.50, 0.452, 0.50, 0.368, color=C_BLUE)
+    _draw_arrow(ax1, 0.72, 0.452, 0.84, 0.368, color=C_RED)
+
+    _draw_box(
+        ax1,
+        0.02,
+        0.025,
+        0.96,
+        0.105,
+        "Key Censoring Constraint: Only Escalated ($B_{\\mathrm{tri}}$) and Audited ($B_{\\mathrm{aud}}$) files\n"
+        "yield delayed verdicts; un-audited Allow/Block files stay permanently unlabeled.",
+        fc="#F8F9FA",
+        ec="#718096",
+        fs=6.7,
+    )
+    _draw_arrow(ax1, 0.16, 0.192, 0.25, 0.138, color="#718096", ls="--")
+    _draw_arrow(ax1, 0.50, 0.192, 0.50, 0.138, color=C_BLUE)
+    _draw_arrow(ax1, 0.84, 0.192, 0.75, 0.138, color="#718096", ls="--")
+
+    ax2.set_title(
+        "(b) Weekly Capacity Split & Three-Clock Feedback (EMBER2024 $\\beta=5\\%$)",
+        fontsize=9.6,
+        fontweight="bold",
+        pad=8,
+    )
+    bar_x, bar_y, bar_w, bar_h = 0.04, 0.85, 0.92, 0.095
+    w_tri = bar_w * (684.0 / 911.0)
+    w_aud = bar_w - w_tri
+    ax2.add_patch(
+        patches.Rectangle((bar_x, bar_y), w_tri, bar_h, facecolor=C_BLUE, edgecolor="#1A365D", lw=0.9, zorder=3)
+    )
+    ax2.add_patch(
+        patches.Rectangle((bar_x + w_tri, bar_y), w_aud, bar_h, facecolor=C_RED, edgecolor="#7B241C", lw=0.9, zorder=3)
+    )
+    ax2.text(
+        bar_x + w_tri / 2,
+        bar_y + bar_h / 2,
+        "Triage Escalation Quota: $B_{\\mathrm{tri}} = 684$ / wk (75.1%)",
+        ha="center",
+        va="center",
+        color="white",
+        fontsize=7.6,
+        fontweight="bold",
+        zorder=4,
+    )
+    ax2.text(
+        bar_x + w_tri + w_aud / 2,
+        bar_y + bar_h / 2,
+        "$B_{\\mathrm{aud}} = 227$\n(24.9%)",
+        ha="center",
+        va="center",
+        color="white",
+        fontsize=7.2,
+        fontweight="bold",
+        zorder=4,
+    )
+    ax2.text(
+        0.50,
+        0.962,
+        "Causal Fixed Weekly Analyst Budget: $B_{\\mathrm{cap}} = \\lfloor 0.05\\,\\widehat{N}_{\\mathrm{cal}}\\rfloor = 911$ tickets/week",
+        ha="center",
+        va="bottom",
+        fontsize=7.6,
+        fontweight="bold",
+        color="#1A202C",
+    )
+
+    _draw_box(
+        ax2,
+        0.04,
+        0.62,
+        0.44,
+        0.15,
+        "Clock 1: Online Escalation\n"
+        "684 analyst/sandbox tickets/wk\n"
+        "Captures uncertain / high-drift\nfiles (drives $\\mathrm{MEC}_w$)",
+        fc="#EBF4FF",
+        ec=C_BLUE,
+        fs=7.2,
+    )
+    _draw_box(
+        ax2,
+        0.52,
+        0.62,
+        0.44,
+        0.15,
+        "Clock 2: Week-End SRSWOR Audit\n"
+        "227 post-batch draws across\n"
+        "Allow ($\\mathcal{S}_{w,0}$) & Block ($\\mathcal{S}_{w,1}$)\n"
+        "($n_{w,a} \\geq \\min(2, N_{w,a})$)",
+        fc="#FDECE8",
+        ec=C_RED,
+        fs=7.2,
+    )
+    _draw_arrow(ax2, bar_x + w_tri * 0.35, bar_y, 0.26, 0.77, color=C_BLUE)
+    _draw_arrow(ax2, bar_x + w_tri + w_aud * 0.5, bar_y, 0.74, 0.77, color=C_RED)
+
+    _draw_box(
+        ax2,
+        0.04,
+        0.41,
+        0.92,
+        0.12,
+        "Clock 3: Delayed Forensic Maturation Queue ($\\Delta \\in \\{0, 7, 30\\}$ d + Dropout)\n"
+        "Confirmed verdicts arrive $\\Delta$ days after close; pending/failed draws stay unobserved.",
+        fc="#FFF8E6",
+        ec="#B7791F",
+        fs=6.9,
+    )
+    _draw_arrow(ax2, 0.26, 0.612, 0.36, 0.538, color=C_BLUE)
+    _draw_arrow(ax2, 0.74, 0.612, 0.64, 0.538, color=C_RED)
+
+    _draw_box(
+        ax2,
+        0.03,
+        0.15,
+        0.45,
+        0.17,
+        "Prudent Auditor (Monitoring)\n"
+        "Unclipped Batch-DR $\\hat{R}_{w,a}^{\\mathrm{DR}}$\n"
+        "+ Worst-Case Pending Envelope\n"
+        "$\\Rightarrow$ Valid 95% Serfling $U_{w,a}(t) + r_{w,a}$",
+        fc="#F3EEF8",
+        ec=C_PURPLE,
+        fs=6.9,
+    )
+    _draw_box(
+        ax2,
+        0.52,
+        0.15,
+        0.45,
+        0.17,
+        "Decoupled Online Controller\n"
+        "Pre-launch anchor $R_{\\mathrm{cal}}$\n"
+        "+ Maturity-damped audit feedback\n"
+        "$\\Rightarrow$ Updates $\\lambda_{w+1} = (\\lambda_{w+1}^0, \\lambda_{w+1}^1)$",
+        fc="#E8F5E9",
+        ec=C_TEAL,
+        bold=True,
+        fs=6.9,
+    )
+    _draw_arrow(ax2, 0.36, 0.402, 0.26, 0.328, color=C_PURPLE)
+    _draw_arrow(ax2, 0.64, 0.402, 0.74, 0.328, color=C_TEAL)
+
+    _draw_box(
+        ax2,
+        0.10,
+        0.015,
+        0.80,
+        0.08,
+        "Next-Week Deployment: $\\lambda_{w+1}$ gates Week $w{+}1$ Clock 1 arrivals\n"
+        "(Audited $R_{\\mathrm{cal}} >$ targets triggers conservative contraction in E3)",
+        fc="#EEF8F4",
+        ec=C_TEAL,
+        fs=6.8,
+    )
+    _draw_arrow(ax2, 0.74, 0.142, 0.65, 0.103, color=C_TEAL)
+
+    save_both(fig, "fig0_framework_architecture")
+
+
+def make_figs1_feedback_timeline() -> None:
+    fig, ax = plt.subplots(figsize=(12.0, 4.9))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+
+    ax.set_title(
+        "Single-File Delayed-Feedback & Observability Timeline (Simulated $\\Delta=7$ d Delay, Day-30 Audit Checkpoint)",
+        fontsize=9.8,
+        fontweight="bold",
+        pad=10,
+    )
+
+    t_y = 0.84
+    ax.plot([0.14, 0.94], [t_y, t_y], color="#2C3E50", lw=1.8, zorder=2)
+    milestones = [
+        (0.16, "Day 0\nArrival (Clock 1)", "File $x_i$ scored $\\hat{p}_i$\nAssigned Allow/Block\nProxy $m_{i,a}$ frozen", C_BLUE),
+        (0.40, "Day 7\nWeek Close (Clock 2)", "Batch $\\mathcal{S}_{w,a}$ sealed\nSRSWOR draw $\\mathcal{A}_{w,a}$\n($B_{\\mathrm{aud}}$ tickets spent)", C_RED),
+        (0.66, "Day 14\nMaturation ($+\\Delta=7$ d)", "Simulated forensic\nverdict $Y_i$ returns\n(unless perm_failed)", "#B7791F"),
+        (0.90, "Day 30\nCheckpoint (Clock 3)", "Fixed-cohort audit\nevaluated: $U_{w,a}(30)$\n& coverage audited", C_TEAL),
+    ]
+    for mx, top_lbl, bot_lbl, col in milestones:
+        ax.scatter([mx], [t_y], s=75, color=col, edgecolor="white", lw=1.2, zorder=5)
+        ax.plot([mx, mx], [0.08, t_y - 0.02], color="#CBD5E0", ls=":", lw=0.9, zorder=1)
+        ax.text(mx, t_y + 0.035, top_lbl, ha="center", va="bottom", fontsize=7.8, fontweight="bold", color=col)
+        ax.text(mx, t_y - 0.035, bot_lbl, ha="center", va="top", fontsize=6.7, color="#2D3748", linespacing=1.18)
+
+    tracks = [
+        (
+            0.50,
+            "Track A: Drawn &\nMatured ($i \\in O_t$)",
+            C_TEAL,
+            "#E8F5E9",
+            [
+                (0.16, 0.40, "Frozen proxy $m_{i,a}$ only\n(in automated stratum)", "#EDF2F7", "#718096"),
+                (0.40, 0.66, "In-flight pending ($e_{i,a}$ hidden)\nAuditor pads worst-case $1 - m_{i,a}$", "#FFF8E6", "#B7791F"),
+                (0.66, 0.94, "True label $Y_i$ observed ($F_i=0$)\nExact residual $e_{i,a} - m_{i,a}$ tightens $U_{w,a}(30)$", "#E8F5E9", C_TEAL),
+            ],
+        ),
+        (
+            0.29,
+            "Track B: Drawn,\nFailed / Pending\n($i \\in \\mathcal{A}_{w,a}\\setminus O_t$)",
+            C_RED,
+            "#FDECE8",
+            [
+                (0.16, 0.40, "Frozen proxy $m_{i,a}$ only\n(in automated stratum)", "#EDF2F7", "#718096"),
+                (0.40, 0.66, "In-flight pending ($e_{i,a}$ hidden)\nAuditor pads worst-case $1 - m_{i,a}$", "#FFF8E6", "#B7791F"),
+                (0.66, 0.94, "Permanent dropout (perm_failed) or $\\Delta>23$ d\nRemains at worst-case residual $1 - m_{i,a}$ at Day 30", "#FDECE8", C_RED),
+            ],
+        ),
+        (
+            0.09,
+            "Track C: Not Drawn\n(Action-Censored)\n($i \\in \\mathcal{S}_{w,a}\\setminus \\mathcal{A}_{w,a}$)",
+            "#4A5568",
+            "#EDF2F7",
+            [
+                (0.16, 0.40, "Frozen proxy $m_{i,a}$ only\n(auto Allow or Block)", "#EDF2F7", "#718096"),
+                (0.40, 0.94, "Not selected by SRSWOR: true label $Y_i$ NEVER observed online\nContributes only model proxy $m_{i,a}$ to $\\bar{m}_{w,a}$ (retrospective $Y_i$ used strictly offline)", "#F1F5F9", "#4A5568"),
+            ],
+        ),
+    ]
+
+    for y0, row_lbl, rc, rfc, segs in tracks:
+        _draw_box(ax, 0.015, y0, 0.130, 0.145, row_lbl, fc=rfc, ec=rc, bold=True, fs=6.8, tc="#1A202C", pad=0.005)
+        for x0, x1, txt, sfc, sec in segs:
+            _draw_box(ax, x0 + 0.010, y0 + 0.008, (x1 - x0) - 0.020, 0.128, txt, fc=sfc, ec=sec, fs=6.8, pad=0.005)
+
+    save_both(fig, "figs1_feedback_timeline")
 
 
 def make_fig1_coverage_vs_upper_bound(data: dict) -> None:
@@ -110,7 +506,7 @@ def make_fig1_coverage_vs_upper_bound(data: dict) -> None:
         ha="center",
         va="center",
         fontsize=7.3,
-        bbox=dict(boxstyle="round,pad=0.35", facecolor="#F4F9FD", edgecolor=C_BLUE, lw=0.9),
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "#F4F9FD", "edgecolor": C_BLUE, "lw": 0.9},
         zorder=5,
     )
     ax2.set_xticks(x)
@@ -226,15 +622,15 @@ def make_fig3_coupled_design_e3(data: dict) -> None:
         xytext=(1.15, 4.55),
         fontsize=7.6,
         ha="center",
-        bbox=dict(boxstyle="round,pad=0.34", facecolor="#EEF8F4", edgecolor=C_TEAL, lw=1.0),
-        arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.1),
+        bbox={"boxstyle": "round,pad=0.34", "facecolor": "#EEF8F4", "edgecolor": C_TEAL, "lw": 1.0},
+        arrowprops={"arrowstyle": "->", "color": C_TEAL, "lw": 1.1},
         zorder=5,
     )
     ax1.set_xticks(x)
     ax1.set_xticklabels(names, fontsize=8.0)
     ax1.set_ylim(0, 5.40)
     ax1.set_ylabel("5-Seed Mean Rate (%)")
-    ax1.set_title("(a) EMBER2024 E3 Ablation ($\\beta=5\\%, \\Delta=7$ d)\nSolid: Auto-Error (%) | Hatched: $\\mathrm{MEC}_w$ (%)")
+    ax1.set_title("(a) EMBER2024 E3 Ablation (5-Seed Means, $\\beta=5\\%, \\Delta=7$ d)\nSolid: Auto-Error (%) | Hatched: $\\mathrm{MEC}_w$ (%)")
     ax1.grid(axis="y", zorder=0)
 
     y_t = np.arange(3)
@@ -255,7 +651,7 @@ def make_fig3_coupled_design_e3(data: dict) -> None:
     ax2_top.set_yticklabels(t_labs, fontsize=7.9)
     ax2_top.invert_yaxis()
     ax2_top.set_xlim(0, 960)
-    ax2_top.set_xlabel("Weekly Ticket Allocation ($B_{\\mathrm{cap}}=911$)", fontsize=8.0)
+    ax2_top.set_xlabel("Deterministic Weekly Quota Across All 5 Seeds ($B_{\\mathrm{cap}}=911$)", fontsize=7.8)
     ax2_top.set_title("(b1) Mechanism 1: Removed Audit Slots Are NOT Reallocated", fontsize=8.6, fontweight="bold", pad=22)
     ax2_top.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3, fontsize=6.9, frameon=False)
 
@@ -271,8 +667,8 @@ def make_fig3_coupled_design_e3(data: dict) -> None:
     ax2_bot.set_xticks(xb)
     ax2_bot.set_xticklabels([r"Allow Anchor $R_{\mathrm{cal,0}}$", r"Block Anchor $R_{\mathrm{cal,1}}$"], fontsize=8.2)
     ax2_bot.set_ylim(0, 5.2)
-    ax2_bot.set_ylabel("Anchor Risk (%)", fontsize=8.0)
-    ax2_bot.set_title("(b2) Mechanism 2: Controller Anchor $R_{\\mathrm{cal}}$ Shifts Simultaneously", fontsize=8.6, fontweight="bold", pad=22)
+    ax2_bot.set_ylabel("Seed-42 Anchor Risk (%)", fontsize=7.8)
+    ax2_bot.set_title("(b2) Mechanism 2: Seed-42 Illustrative $R_{\\mathrm{cal}}$ Shift", fontsize=8.6, fontweight="bold", pad=22)
     ax2_bot.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=2, fontsize=7.0, frameon=False)
 
     save_both(fig, "fig3_coupled_design_e3")
@@ -308,7 +704,7 @@ def make_fig4_h3_drift_vs_packer(data: dict) -> None:
         fontsize=7.6,
         fontweight="bold",
         color="#1B5E20",
-        bbox=dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor="#2E7D32", alpha=0.95),
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "edgecolor": "#2E7D32", "alpha": 0.95},
         zorder=5,
     )
     ax1.text(
@@ -326,7 +722,11 @@ def make_fig4_h3_drift_vs_packer(data: dict) -> None:
     ax1.set_ylim(1.0, 3.65)
     ax1.set_xlabel(r"Drifting Unseen-Family Capture Gain vs. FIFO ($\Delta\,\mathrm{MEC}_{\mathrm{du}}$, pp)")
     ax1.set_ylabel("Packed-Benign Escalation Ratio (vs. Non-Packed)")
-    ax1.set_title("(a) EMBER2024 H3 Trade-off Across All 24 Configs\n(22/24 Gain vs. FIFO, 24/24 Breach 2$\\times$ Packer Cap)", pad=28)
+    ax1.set_title(
+        "(a) EMBER2024 H3 Trade-off (24 Configs; $n_{\\mathrm{du}}=860=5\\times 172$ cum. evals)\n"
+        "(22/24 Gain vs. FIFO, 24/24 Breach 2$\\times$ Packer Cap)",
+        pad=28,
+    )
     ax1.grid(True, zorder=0)
     ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, fontsize=7.0, frameon=True, facecolor="white", framealpha=0.96)
 
@@ -347,7 +747,11 @@ def make_fig4_h3_drift_vs_packer(data: dict) -> None:
     ax2.set_xticklabels(b_labs)
     ax2.set_ylim(0, 8.6)
     ax2.set_ylabel("Drifting Unseen-Family Capture (%)")
-    ax2.set_title("(b) BODMAS External Replay ($n_{\\mathrm{du}}=745$)\n(Drift Priority Ties or Trails FIFO in 6/6 Settings)", pad=28)
+    ax2.set_title(
+        "(b) BODMAS External Replay ($n_{\\mathrm{du}}=745=5\\times 149$ cum. evals)\n"
+        "(Drift Priority Ties or Trails FIFO in 6/6 Settings)",
+        pad=28,
+    )
     ax2.grid(axis="y", zorder=0)
     ax2.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=7.2, frameon=True, facecolor="white", framealpha=0.96)
 
@@ -358,11 +762,13 @@ def main() -> None:
     configure_style()
     with DATA_PATH.open() as fh:
         data = json.load(fh)
+    make_fig0_framework_architecture()
+    make_figs1_feedback_timeline()
     make_fig1_coverage_vs_upper_bound(data)
     make_fig2_equal_budget_60pairs(data)
     make_fig3_coupled_design_e3(data)
     make_fig4_h3_drift_vs_packer(data)
-    print("Regenerated 4 clean Paper 3 figures in", FIG_DIR)
+    print("Regenerated 6 clean Paper 3 figures (fig0 + figs1 + fig1..fig4) in", FIG_DIR)
 
 
 if __name__ == "__main__":
