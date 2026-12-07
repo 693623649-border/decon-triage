@@ -1,0 +1,31 @@
+\begin{table}[!htbp]
+\centering
+\caption{E3 controlled ablation on \texttt{EMBER2024} isolating the coupled cost of the audit + controller design (5-seed means). Critically, \texttt{DeCon Full} and \texttt{No-Audit-Strata} share the \emph{exact same} weekly blind triage quota $B_{\mathrm{tri}}$ ($137$ at $1\%$, $684$ at $5\%$): removed audit tickets ($45$ or $227$) are \emph{not} reallocated to triage, while \texttt{No-Audit-Strata} simultaneously lowers initial controller risk anchors $R_{\mathrm{cal}}$ to $[0.0000, 0.00044]$ and removes stratum feedback. Hence the $5.22\times$ $\mathrm{MEC}_w$ jump ($0.416\% \to 2.172\%$) reflects the coupled audit-and-controller design cost, not isolated mechanical budget crowding-out.}
+\label{tab:e3_coupled}
+\scriptsize
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}llrrrrrrl@{}}
+\toprule
+Setting & Variant & $B_{\mathrm{tri}}$/wk & Paid Draws (18w) & Ops Tkt (18w) & Err (\%) & $\mathrm{MEC}_w$ (\%) & $\mathrm{BRW}_w$ (\%) & Seed-42 $R_{\mathrm{cal}}$ [Allow, Block] \\
+\midrule
+$\beta=1\%, \Delta=7$\,d & DeCon-Triage (Full) & 137 & 822 & 1,574 & 3.745 & 0.083 & 0.127 & [0.02741, 0.03530] \\
+ & No-Audit-Strata & 137 & 0 & 1,661 & 3.662 & 0.499 & 0.498 & [0.00000, 0.00044] \\
+ & No-Inflight-2a (Unadj.) & 137 & 822 & 2,390 & 3.726 & 0.184 & 0.223 & [0.02741, 0.03530] \\
+ & No-Inflight-2b (Pess.) & 137 & 822 & 1,625 & 3.746 & 0.123 & 0.125 & [0.02741, 0.03530] \\
+\midrule
+$\beta=1\%, \Delta=30$\,d & DeCon-Triage (Full) & 137 & 822 & 2,035 & 3.736 & 0.127 & 0.169 & [0.00000, 0.00000] \\
+ & No-Audit-Strata & 137 & 0 & 1,661 & 3.662 & 0.499 & 0.498 & [0.00000, 0.00044] \\
+ & No-Inflight-2a (Unadj.) & 137 & 822 & 2,035 & 3.728 & 0.172 & 0.202 & [0.00000, 0.00000] \\
+ & No-Inflight-2b (Pess.) & 137 & 822 & 1,625 & 3.746 & 0.123 & 0.125 & [0.00000, 0.00000] \\
+\midrule
+$\beta=5\%, \Delta=7$\,d & DeCon-Triage (Full) & 684 & 4,140 & 8,637 & 3.630 & 0.416 & 0.651 & [0.02999, 0.03831] \\
+ & No-Audit-Strata & 684 & 0 & 9,126 & 3.054 & 2.172 & 2.806 & [0.00000, 0.00044] \\
+ & No-Inflight-2a (Unadj.) & 684 & 4,140 & 8,637 & 3.530 & 0.720 & 1.123 & [0.02999, 0.03831] \\
+ & No-Inflight-2b (Pess.) & 684 & 4,140 & 8,887 & 3.639 & 0.667 & 0.625 & [0.02999, 0.03831] \\
+\midrule
+$\beta=5\%, \Delta=30$\,d & DeCon-Triage (Full) & 684 & 4,140 & 8,637 & 3.630 & 0.417 & 0.651 & [0.01145, 0.04553] \\
+ & No-Audit-Strata & 684 & 0 & 9,126 & 3.054 & 2.172 & 2.806 & [0.00000, 0.00044] \\
+ & No-Inflight-2a (Unadj.) & 684 & 4,140 & 8,637 & 3.534 & 0.686 & 1.042 & [0.01145, 0.04553] \\
+ & No-Inflight-2b (Pess.) & 684 & 4,140 & 8,887 & 3.639 & 0.667 & 0.625 & [0.01145, 0.04553] \\
+\bottomrule
+\end{tabular}}
+\end{table}

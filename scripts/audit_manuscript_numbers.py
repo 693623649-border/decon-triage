@@ -134,7 +134,7 @@ def main() -> None:
     assert "Day~37" in supp and "t_{\\mathrm{close}} + 30" in supp, (
         "Align Supplement Fig S1 checkpoint to Day 37 (t_close + 30 d)"
     )
-    assert "github.com/693623649-border/paper3-decon-triage" in tex, (
+    assert "github.com/693623649-border/decon-triage" in tex, (
         "Record actual private repository and access policy"
     )
 

@@ -1,0 +1,101 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.42em}
+\setlength{\parindent}{0pt}
+\emergencystretch=1.8em
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\footnotesize \textit{Supplementary Material: Finite-Budget Delayed-Feedback Conformal Malware Triage}}
+\rhead{\footnotesize \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\vspace{-1.0cm}\textbf{Supplementary Material: When Valid Audits Are Not Enough --- Finite-Budget, Delayed-Feedback Online Conformal Malware Triage}}
+\author{Xingqi Wang\\
+\small Key Laboratory of Mathematics and Information Networks\\
+\small (Beijing University of Posts and Telecommunications), Ministry of Education, China\\
+\small \texttt{dddkazusa@gmail.com} \quad ORCID: \url{https://orcid.org/0009-0009-6620-4333}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\section{Proof of Proposition 1 (Design-Unbiased Batch-DR and Serfling Coverage)}
+\label{sec:supp_proof}
+
+Fix any weekly bin $w$ and automated stratum $a \in \{\mathrm{Allow}, \mathrm{Block}\}$ with realized stratum $\mathcal{S}_{w,a}$ of size $N_{w,a} \ge 1$ and frozen pre-draw model proxies $\{m_{i,a}\}_{i \in \mathcal{S}_{w,a}} \subset [0, 1]$. Let $r_{i,a} := e_{i,a} - m_{i,a} \in [-1, 1]$ denote each item's prediction residual, with finite-population mean $\bar{r}_{w,a} = N_{w,a}^{-1}\sum_{i \in \mathcal{S}_{w,a}} r_{i,a} = R_{w,a} - \bar{m}_{w,a}$.
+\begin{enumerate}
+  \item \emph{Conditional Unbiasedness:} Under action-level SRSWOR sampling of size $n_{w,a} \in \{1, \dots, N_{w,a}\}$ independent of intra-week labels, every item $i \in \mathcal{S}_{w,a}$ has first-order inclusion probability $p_{w,a} = n_{w,a}/N_{w,a}$. Hence
+  \[
+    \mathbb{E}\big[\hat{R}_{w,a}^{\mathrm{DR}} \mid \mathcal{F}_w^{\mathrm{replay}}\big] = \bar{m}_{w,a} + \frac{1}{n_{w,a}} \sum_{i \in \mathcal{S}_{w,a}} \frac{n_{w,a}}{N_{w,a}} r_{i,a} = \bar{m}_{w,a} + \bar{r}_{w,a} = R_{w,a}.
+  \]
+  \item \emph{Positive Second-Order Variance Identifiability:} When $N_{w,a} \ge 2$ and $n_{w,a} \ge 2$ (guaranteed whenever $B_{\mathrm{aud}} \ge \sum_b \min(2, N_{w,b})$), every distinct pair $\{i, j\} \subset \mathcal{S}_{w,a}$ has positive joint inclusion probability $p_{w,a,2} = \frac{n_{w,a}(n_{w,a}-1)}{N_{w,a}(N_{w,a}-1)} > 0$. Classical finite-population SRSWOR theory gives $\mathrm{Var}(\hat{R}_{w,a}^{\mathrm{DR}} \mid \mathcal{F}_w^{\mathrm{replay}}) = (1 - \frac{n_{w,a}}{N_{w,a}})\frac{S_{r,w,a}^2}{n_{w,a}}$, unbiasedly estimated by substituting sample residual variance $s_{r,w,a}^2$ (with $n_{w,a}-1 \ge 1$ in the denominator).
+  \item \emph{Deterministic In-Flight/Dropout Envelope and Serfling Upper Bound:} At any checkpoint time $t$, let $O_t \subseteq \mathcal{A}_{w,a}$ denote the subset of completed draws with observed labels ($F_i = 0$), while all pending and permanently failed (\texttt{perm\_failed}) draws remain in $\mathcal{A}_{w,a} \setminus O_t$. Since $e_{i,a} \le 1$, replacing unobserved $e_{i,a}$ by $1$ yields $U_{w,a}(t) := \bar{m}_{w,a} + n_{w,a}^{-1}[\sum_{i \in O_t}(e_{i,a} - m_{i,a}) + \sum_{i \in \mathcal{A}_{w,a}\setminus O_t}(1 - m_{i,a})] \ge \hat{R}_{w,a}^{\mathrm{DR}}$ deterministically. Because $r_{i,a} \in [-1, 1]$ has worst-case range width $b - a = 2$, Serfling's finite-population inequality gives, for $f_{w,a} = (n_{w,a}-1)/N_{w,a}$ and single-stratum radius $r_{w,a} = 2\sqrt{\frac{(1 - f_{w,a})\log(1/\delta)}{2 n_{w,a}}}$,
+  \[
+    \mathbb{P}\big(R_{w,a} > \min(1, U_{w,a}(t) + r_{w,a}) \mid \mathcal{F}_w^{\mathrm{replay}}\big) \le \mathbb{P}\big(R_{w,a} - \hat{R}_{w,a}^{\mathrm{DR}} > r_{w,a} \mid \mathcal{F}_w^{\mathrm{replay}}\big) \le \delta.
+  \]
+  In the frozen runtime implementation (\texttt{auditor.py}), we tighten the range to the observed adaptive residual span $1 + \mathrm{ptp}(m_{w,a}) \le 2$, apply the sharpened finite-population factor $\phi_{w,a} = \min\!\big(1 - \frac{n_{w,a}-1}{N_{w,a}},\, (1 - \frac{n_{w,a}}{N_{w,a}})(1 + \frac{1}{n_{w,a}})\big)$, and allocate $\delta/2$ across both strata via union bound (or $\delta/(2W)$ under simultaneous stress gates). \hfill $\square$
+\end{enumerate}
+
+Figure~\ref{fig:supp_timeline} illustrates the resulting single-file information visibility timeline for an example file arriving on Day~0 ($t_{\mathrm{arr}}$), with week-end SRSWOR audit admission on Day~7 ($t_{\mathrm{admit}} = t_{\mathrm{close}}$), simulated $\Delta=7$\,d verdict maturation on Day~14 ($t_{\mathrm{admit}} + \Delta$), and the 30-day post-close fixed-cohort audit checkpoint on Day~37 ($t_{\mathrm{close}} + 30$\,d, matching \texttt{stats.py}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/figs1_feedback_timeline.pdf}
+  \caption{Single-file delayed-feedback and observability timeline for a file arriving on Day~0 with week close on Day~7 ($t_{\mathrm{close}}$), simulated $\Delta=7$\,d forensic delay ($t_{\mathrm{admit}} + \Delta = \text{Day~14}$), and the 30-day post-close fixed-cohort audit checkpoint at Day~37 ($t_{\mathrm{close}} + 30$\,d). Track~A shows a sampled file whose verdict matures on time ($i \in O_t$, tightening $U_{w,a}(t_{\mathrm{close}}+30\,\mathrm{d})$ via exact residual $e_{i,a}-m_{i,a}$); Track~B shows a sampled file suffering permanent inspection failure (\texttt{perm\_failed})---or, in a separate \texttt{E4} long-delay stress regime, remaining in-flight beyond $\Delta > 30$\,d after week close---which the prudent auditor deterministically pads at worst-case residual $1-m_{i,a}$ at Day~37; Track~C shows an un-audited automated file whose ground-truth label remains permanently hidden from the online system.}
+  \label{fig:supp_timeline}
+\end{figure}
+
+\section{Complete 30-Configuration H3 Evaluation Table}
+\label{sec:supp_h3}
+
+Table~\ref{tab:supp_h3_full} reports all $30$ pre-registered prediction configurations ($24$ \texttt{EMBER2024} + $6$ \texttt{BODMAS}) comparing causal PE feature-group drift prioritization against \texttt{FIFO-Queue-No-Drift}.
+
+\input{tables/tabs1_h3_full.tex}
+
+\section{Dataset Deduplication Ledger and Pre-Registered Stop Rules Audit}
+\label{sec:supp_ledger}
+
+\begin{table}[!htbp]
+\centering
+\caption{Frozen dataset ingestion, causal prefix deduplication, synthetic RNG gates, and pre-registered Stop Rules ledger across all $170$ formal experimental units (seeds $42$--$46$).}
+\label{tab:supp_ledger}
+\small
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}ll@{}}
+\toprule
+Audit Dimension & Verified Frozen Receipt \\
+\midrule
+\texttt{EMBER2024 Win32} ingestion & $3{,}840{,}000$ physical rows; $-1{,}920{,}006$ exact \texttt{sha256}; $-665{,}226$ TLSH ($\le 30$) \\
+\texttt{EMBER2024} phase splits & $1{,}254{,}768$ retained: train $816{,}837$, val $113{,}291$, cal $109{,}411$, blind $215{,}229$ \\
+\texttt{BODMAS} phase splits & $134{,}435$ retained: train $80{,}661$, val $13{,}443$, cal $13{,}444$, blind $26{,}887$ \\
+Synthetic RNG Gate A & PASS: $|\text{mean err}| = 0.01025$, rel.\ var err $= 0.0806$, Serfling cov $= 0.999$ \\
+Synthetic RNG Gate B & PASS: $\chi^2_{14} = 25.816$, $p = 0.0273$, $15/15$ unordered pairs observed \\
+Empirical Coverage (Fixed / Replay) & $68/68$ fixed ($100.0\%$, min $1.000$) \;|\; $68/68$ replay ($100.0\%$, min $1.000$) \\
+Stop Rule 1 ($\Delta=30$\,d lockout) & $1/3$ evaluable \& not triggered; $2/3$ \texttt{H1\_PRECONDITION\_UNMET} \\
+Stop Rule 2 (FOR excess vs.\ ExAUL-Oracle) & $0/14$ primary triggered; $0/16$ E4 stress triggered \\
+Stop Rule 3 (Operational gate) & $4/24$ triggered \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\end{document}

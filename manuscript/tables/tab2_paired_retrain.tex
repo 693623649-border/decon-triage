@@ -1,0 +1,25 @@
+\begin{table}[!htbp]
+\centering
+\caption{Equal-budget weekly-paired comparison of \texttt{DeCon-Triage} against \texttt{Sliding-Retrain-LGBM (Weekly)} across all 12 primary settings $\times 5$ seeds ($60$ paired runs total). \texttt{DeCon-Triage} incurs higher automated disposition error in $60/60$ pairs ($30/30$ EMBER2024, $30/30$ BODMAS) and lower malicious error capture ($\mathrm{MEC}_w$) in $59/60$ pairs ($30/30$ EMBER2024, $29/30$ BODMAS). Ranges show min--max paired differences across seeds 42--46.}
+\label{tab:paired_retrain}
+\scriptsize
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lcrrrrrrrc@{}}
+\toprule
+Dataset ($\beta, \Delta$) & $B_{\mathrm{cap}}$ & DeCon Err (\%) & Retrain Err (\%) & $\Delta$ Err (pp, [min, max]) & DeCon $\mathrm{MEC}_w$ & Retrain $\mathrm{MEC}_w$ & $\Delta\,\mathrm{MEC}_w$ (pp, [min, max]) & Higher / Lower \\
+\midrule
+EMBER2024 (1\%, 0\,d) & 182 & 3.742 & 3.255 & +0.487 [0.347, 0.608] & 0.088 & 0.784 & -0.696 [-0.728, -0.648] & 5/5 \,|\, 5/5 \\
+EMBER2024 (1\%, 7\,d) & 182 & 3.745 & 3.358 & +0.386 [0.346, 0.463] & 0.083 & 0.784 & -0.702 [-0.722, -0.678] & 5/5 \,|\, 5/5 \\
+EMBER2024 (1\%, 30\,d) & 182 & 3.736 & 3.424 & +0.312 [0.277, 0.349] & 0.127 & 0.806 & -0.679 [-0.750, -0.453] & 5/5 \,|\, 5/5 \\
+EMBER2024 (5\%, 0\,d) & 911 & 3.589 & 1.390 & +2.199 [2.077, 2.334] & 0.539 & 3.941 & -3.402 [-3.622, -3.041] & 5/5 \,|\, 5/5 \\
+EMBER2024 (5\%, 7\,d) & 911 & 3.630 & 1.508 & +2.122 [2.045, 2.193] & 0.416 & 4.023 & -3.607 [-3.756, -3.498] & 5/5 \,|\, 5/5 \\
+EMBER2024 (5\%, 30\,d) & 911 & 3.630 & 1.827 & +1.803 [1.739, 1.872] & 0.417 & 4.031 & -3.614 [-3.808, -3.483] & 5/5 \,|\, 5/5 \\
+\midrule
+BODMAS (1\%, 0\,d) & 27 & 0.260 & 0.182 & +0.078 [0.018, 0.140] & 0.093 & 0.170 & -0.078 [-0.162, -0.008] & 5/5 \,|\, 5/5 \\
+BODMAS (1\%, 7\,d) & 27 & 0.259 & 0.167 & +0.092 [0.031, 0.125] & 0.095 & 0.183 & -0.089 [-0.156, -0.035] & 5/5 \,|\, 5/5 \\
+BODMAS (1\%, 30\,d) & 27 & 0.338 & 0.187 & +0.152 [0.103, 0.191] & 0.014 & 0.166 & -0.152 [-0.172, -0.124] & 5/5 \,|\, 5/5 \\
+BODMAS (5\%, 0\,d) & 138 & 0.194 & 0.109 & +0.085 [0.039, 0.115] & 0.179 & 0.197 & -0.018 [-0.043, 0.024] & 5/5 \,|\, 4/5 \\
+BODMAS (5\%, 7\,d) & 138 & 0.194 & 0.110 & +0.083 [0.041, 0.119] & 0.179 & 0.256 & -0.076 [-0.112, -0.033] & 5/5 \,|\, 5/5 \\
+BODMAS (5\%, 30\,d) & 138 & 0.312 & 0.112 & +0.200 [0.171, 0.210] & 0.021 & 0.286 & -0.265 [-0.277, -0.249] & 5/5 \,|\, 5/5 \\
+\bottomrule
+\end{tabular}}
+\end{table}

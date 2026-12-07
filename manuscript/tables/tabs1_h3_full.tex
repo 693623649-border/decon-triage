@@ -1,0 +1,42 @@
+\begin{table}[!htbp]
+\centering
+\caption{Complete 30-configuration H3 evaluation (24 \texttt{EMBER2024} prediction configurations + 6 \texttt{BODMAS} replay configurations, 5 seeds each). On \texttt{EMBER2024}, $22/24$ configurations improve drifting unseen-family capture over \texttt{FIFO-Queue-No-Drift}, yet $24/24$ exceed the $2\times$ packed-benign deferral limit (config-pooled $2.52\times$--$3.23\times$; per-seed $2.03\times$--$3.39\times$, median $3.13\times$), resulting in $0/120$ joint per-seed passes.}
+\label{tab:supp_h3_full}
+\scriptsize
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lllrrrrrr@{}}
+\toprule
+Track & Dataset ($\beta, \Delta$) & Regime & $n_{\mathrm{du}}$ & DeCon $\mathrm{MEC}_{\mathrm{du}}$ & FIFO $\mathrm{MEC}_{\mathrm{du}}$ & Gain (pp) & Packer Ratio & Joint Pass \\
+\midrule
+E5 (lightgbm) & BODMAS (1\%, 0) & baseline\_clean & 745 & 0.54\% & 1.34\% & -0.81 & N/A & FAIL \\
+E5 (lightgbm) & BODMAS (1\%, 7) & baseline\_clean & 745 & 0.54\% & 1.34\% & -0.81 & N/A & FAIL \\
+E5 (lightgbm) & BODMAS (1\%, 30) & baseline\_clean & 745 & 0.00\% & 0.00\% & +0.00 & N/A & FAIL \\
+E5 (lightgbm) & BODMAS (5\%, 0) & baseline\_clean & 745 & 1.21\% & 7.11\% & -5.91 & N/A & FAIL \\
+E5 (lightgbm) & BODMAS (5\%, 7) & baseline\_clean & 745 & 1.21\% & 7.11\% & -5.91 & N/A & FAIL \\
+E5 (lightgbm) & BODMAS (5\%, 30) & baseline\_clean & 745 & 0.00\% & 0.00\% & +0.00 & N/A & FAIL \\
+E1 (lightgbm) & EMBER2024 (1\%, 0) & baseline\_clean & 860 & 1.28\% & 0.00\% & +1.28 & 3.23$\times$ & FAIL \\
+E1 (lightgbm) & EMBER2024 (1\%, 7) & baseline\_clean & 860 & 1.05\% & 0.00\% & +1.05 & 3.18$\times$ & FAIL \\
+E1 (lightgbm) & EMBER2024 (1\%, 30) & baseline\_clean & 860 & 1.74\% & 0.00\% & +1.74 & 3.07$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (1\%, stress\_pareto) & heavy\_tailed\_pareto\_delay & 860 & 1.05\% & 0.00\% & +1.05 & 3.18$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (1\%, stress\_class\_2d\_21d) & class\_dependent\_delay & 860 & 1.05\% & 0.00\% & +1.05 & 3.18$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (1\%, stress\_congestion) & queue\_congestion\_delay & 860 & 1.05\% & 0.00\% & +1.05 & 3.18$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (1\%, 7) & informative\_dropout\_pi\_comp\_x\_y & 860 & 0.47\% & 0.00\% & +0.47 & 3.18$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (1\%, 7) & track1\_det\_5a\_eta\_0.02 & 860 & 1.05\% & 0.00\% & +1.05 & 3.18$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (1\%, 7) & track1\_det\_5a\_eta\_0.05 & 860 & 1.05\% & 0.00\% & +1.05 & 3.18$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (1\%, 7) & track2\_bernoulli\_eta\_0.02 & 860 & 1.05\% & 0.00\% & +1.05 & 3.18$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (1\%, 7) & track2\_bernoulli\_eta\_0.05 & 860 & 1.05\% & 0.00\% & +1.05 & 3.18$\times$ & FAIL \\
+E1 (lightgbm) & EMBER2024 (5\%, 0) & baseline\_clean & 860 & 2.91\% & 0.00\% & +2.91 & 2.52$\times$ & FAIL \\
+E1 (lightgbm) & EMBER2024 (5\%, 7) & baseline\_clean & 860 & 1.16\% & 0.00\% & +1.16 & 2.67$\times$ & FAIL \\
+E1 (lightgbm) & EMBER2024 (5\%, 30) & baseline\_clean & 860 & 1.16\% & 0.00\% & +1.16 & 2.67$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (5\%, stress\_pareto) & heavy\_tailed\_pareto\_delay & 860 & 1.16\% & 0.00\% & +1.16 & 2.67$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (5\%, stress\_class\_2d\_21d) & class\_dependent\_delay & 860 & 1.16\% & 0.00\% & +1.16 & 2.67$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (5\%, stress\_congestion) & queue\_congestion\_delay & 860 & 1.16\% & 0.00\% & +1.16 & 2.67$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (5\%, 7) & informative\_dropout\_pi\_comp\_x\_y & 860 & 0.58\% & 0.00\% & +0.58 & 2.67$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (5\%, 7) & track1\_det\_5a\_eta\_0.02 & 860 & 1.16\% & 0.00\% & +1.16 & 2.67$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (5\%, 7) & track1\_det\_5a\_eta\_0.05 & 860 & 1.16\% & 0.00\% & +1.16 & 2.67$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (5\%, 7) & track2\_bernoulli\_eta\_0.02 & 860 & 1.16\% & 0.00\% & +1.16 & 2.67$\times$ & FAIL \\
+E4 (lightgbm) & EMBER2024 (5\%, 7) & track2\_bernoulli\_eta\_0.05 & 860 & 1.16\% & 0.00\% & +1.16 & 2.67$\times$ & FAIL \\
+E1\_resmlp\_robustness (resmlp) & EMBER2024 (5\%, 7) & baseline\_clean & 860 & 1.16\% & 1.86\% & -0.70 & 2.81$\times$ & FAIL \\
+E1\_resmlp\_robustness (resmlp) & EMBER2024 (5\%, 30) & baseline\_clean & 860 & 1.16\% & 1.86\% & -0.70 & 2.82$\times$ & FAIL \\
+\bottomrule
+\end{tabular}}
+\end{table}

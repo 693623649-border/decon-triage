@@ -2,7 +2,7 @@
 
 Research code for *When Valid Audits Are Not Enough*, a chronological replay study of Windows executable triage under a fixed weekly review budget and delayed labels. The study uses EMBER2024 Win32 and BODMAS.
 
-The original annotated Python files are preserved in the source snapshot attached to the [v2.2.0 archive](https://github.com/693623649-border/paper3-decon-triage/releases/tag/v2.2.0-archive.1).
+The original annotated Python files are preserved in the source snapshot attached to the [v2.2.0 archive](https://github.com/693623649-border/decon-triage/releases/tag/v2.2.0-archive.1).
 
 ## Run a synthetic replay
 

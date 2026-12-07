@@ -1,0 +1,256 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.42em}
+\setlength{\parindent}{0pt}
+\emergencystretch=3.0em
+\setlist{leftmargin=1.4em,itemsep=0.2em,topsep=0.25em}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\footnotesize \textit{When Valid Audits Are Not Enough: Finite-Budget Delayed-Feedback Conformal Malware Triage}}
+\rhead{\footnotesize \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\vspace{-1.0cm}\textbf{When Valid Audits Are Not Enough: An Empirical Study of Finite-Budget, Delayed-Feedback Online Conformal Malware Triage}}
+\author{Xingqi Wang\\
+\small Key Laboratory of Mathematics and Information Networks\\
+\small (Beijing University of Posts and Telecommunications), Ministry of Education, China\\
+\small Corresponding author: \texttt{dddkazusa@gmail.com} \quad ORCID: \url{https://orcid.org/0009-0009-6620-4333}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+Security Operations Centers (SOCs) screening Windows Portable Executable (PE) streams face concept drift, tightly bounded weekly analyst inspection budgets ($\beta \in \{1\%, 5\%\}$), action-induced label censoring on automatically allowed or blocked files, and multi-day verification delays. Online conformal risk control and finite-population auditing have been proposed to certify automated triage under shift, yet their operational cost under fixed SOC capacity remains unquantified. We present a pre-registered, zero-leakage empirical study of \texttt{DeCon-Triage v2.2} across $170$ formal experimental units ($5$ seeds) spanning two chronological PE benchmarks---\texttt{EMBER2024 Win32} ($1{,}254{,}768$ deduplicated files) and \texttt{BODMAS} ($134{,}435$ files)---under simulated delayed and corrupted forensic feedback ($\Delta \in \{0, 7, 30\}$\,days plus $16$ stress configurations: $8$ mechanisms across $2$ budgets), compared against $13$ equal-budget baselines including weekly \texttt{Sliding-Retrain-LGBM}. Our evaluation refutes operational superiority and establishes three negative findings: (1) stratified SRSWOR auditing achieves $100.0\%$ finite-population coverage ($68/68$ fixed and $68/68$ replay slices), yet Day-30 Serfling upper confidence bounds exceed $1\%$/$2\%$ operational targets by $10\times$--$88\times$; (2) relative to equal-budget weekly retraining, \texttt{DeCon-Triage} incurs higher automated disposition error in $60/60$ budget$\times$delay$\times$seed pairs and lower malicious error capture in $59/60$ pairs, reflecting a coupled audit-and-controller cost; and (3) unlabeled PE drift prioritization breaches the $2\times$ packed-benign deferral cap in $24/24$ \texttt{EMBER2024} configurations ($0/120$ joint passes). We distill actionable capacity-allocation lessons for operational SOC triage under tight human budgets.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Malware Triage; Concept Drift; Online Conformal Risk Control; Delayed Feedback; Finite-Population Auditing; Empirical Negative Result; EMBER2024; BODMAS.
+
+\section{Introduction}
+\label{sec:intro}
+
+Static machine-learning detectors for Windows Portable Executable (PE) malware experience rapid calibration decay and temporal concept drift once deployed in production Security Operations Centers (SOCs) \cite{pendlebury2019tesseract,yang2021bodmas,joyce2025ember2024,santillana2026vxone}. To balance throughput against false alarms and missed intrusions, SOC pipelines routinely deploy tri-way triage---\texttt{Allow}, \texttt{Escalate} (to human analysts or dynamic sandboxes), or \texttt{Block}---subject to three coupled operational constraints:
+\begin{enumerate}
+  \item \textbf{Tight Weekly Analyst Capacity ($\beta \in \{1\%, 5\%\}$):} Manual reverse engineering and sandbox triage can inspect only a small fraction of arriving binaries, and weekly ticket budgets $B_{\mathrm{cap}}$ must be locked causally before future arrival volumes $N_w$ are observed.
+  \item \textbf{Action-Induced Label Censoring:} Automatically allowed or blocked files generate no ground-truth label unless explicitly selected for costly post-hoc auditing, creating potential blind spots as adversarial families evolve \cite{herzog2025aurora,barbero2022transcendent}.
+  \item \textbf{Multi-Day Forensic Verification Delay ($\Delta \in \{0, 7, 30\}$\,days):} Even inspected files yield confirmed verdicts only after sandbox execution, analyst review, or external threat-intelligence consensus, with non-zero permanent inspection failures and label noise.
+\end{enumerate}
+
+Recent work in online conformal prediction and selective risk control has developed elegant theoretical mechanisms for distribution shift \cite{gibbs2021aci,angelopoulos2024crc}, delayed feedback \cite{elhalabi2026taudaci,wang2026caocrc}, bandit/partial feedback \cite{lee2025exaul,skalse2026ocpq}, static selective malware gating \cite{imran2026cguard,alharbi2026staticcal}, and conformal drift localization \cite{hinder2026driftloc}. Motivated by these advances, we originally formulated and pre-registered \texttt{DeCon-Triage v2.2}---an integrated tri-way conformal triage framework combining stratified finite-population SRSWOR auditing of automated strata, design-unbiased model-assisted batch doubly robust (DR) estimation with Serfling upper confidence bounds \cite{serfling1974probability}, a decoupled maturity-damped online controller, and unlabeled causal PE feature-group drift prioritization---hypothesizing that it would simultaneously certify automated error risk and outperform equal-budget periodic retraining under drift and delay.
+
+\paragraph{Honest Empirical Reframing and Core Findings.}
+When executed across all $170$ pre-registered formal experimental units ($5$ seeds $\times 34$ execution rows) on strictly deduplicated \texttt{EMBER2024 Win32} \cite{joyce2025ember2024} and \texttt{BODMAS} \cite{yang2021bodmas} benchmarks, the locked evidence decisively refuted the original operational-superiority hypothesis while exposing three quantitative, generalizable failure mechanisms of finite-budget delayed conformal auditing:
+\begin{itemize}
+  \item \textbf{Finding 1 --- The Validity--Precision Chasm (Section~\ref{sec:res_precision}):} Stratified SRSWOR batch-DR auditing with Serfling concentration achieves exact $100.0\%$ empirical coverage across all $68/68$ fixed-cohort and $68/68$ replay slices (with synthetic RNG Gates A/B passing cleanly). However, under realistic $1\%$--$5\%$ SOC budgets ($B_{\mathrm{aud}} \in \{45, 227\}$/week on \texttt{EMBER2024}; $\{6, 34\}$/week on \texttt{BODMAS}), finite-sample worst-case concentration yields Day-30 fixed-cohort upper confidence bound ($U$) medians of \textbf{$33.04\%$ Allow / $34.00\%$ Block} on \texttt{EMBER2024} \texttt{E1} (vs.\ realized true risks $2.50\%$/$4.39\%$ and operational targets $1\%$/$2\%$, with corresponding Day-30 two-sided interval width medians of $37.99$\,pp Allow and $39.63$\,pp Block), \textbf{$69.61\%$/$71.96\%$} on \texttt{BODMAS} \texttt{E5} (true $0.10\%$/$0.33\%$), and \textbf{$20.44\%$/$24.44\%$} on \texttt{ResMLP} (true $2.43\%$/$4.79\%$). Mathematically valid upper confidence bounds exceed the $1\%$--$2\%$ SOC targets by $10\times$--$88\times$, remaining far too loose to certify operational SLAs.
+  \item \textbf{Finding 2 --- Coupled Audit + Controller Operational Cost Across 60/60 Equal-Budget Pairs (Sections~\ref{sec:res_retrain}--\ref{sec:res_e3}):} Under strictly identical weekly inspection budgets $B_{\mathrm{cap}}$, \texttt{DeCon-Triage} incurs higher automated disposition error than weekly \texttt{Sliding-Retrain-LGBM} in \textbf{60/60} budget$\times$delay$\times$seed pairs ($30/30$ \texttt{EMBER2024}, $+0.31$ to $+2.20$\,pp means; $30/30$ \texttt{BODMAS}, $+0.08$ to $+0.20$\,pp means) and lower malicious error capture ($\mathrm{MEC}_w$) in \textbf{59/60} pairs ($30/30$ \texttt{EMBER2024}, $-3.61$ to $-0.68$\,pp; $29/30$ \texttt{BODMAS}, $-0.27$ to $-0.02$\,pp). Crucially, our \texttt{E3} ablation dissects \emph{why}: disabling audited strata at $5\%$/7\,d reduces error ($3.630\% \to 3.054\%$) and lifts $\mathrm{MEC}_w$ by $5.22\times$ ($0.416\% \to 2.172\%$) even though both arms receive the \emph{exact same} weekly blind triage quota $B_{\mathrm{tri}}=684$ (the $227$ removed audit slots are not reallocated), because removing audits simultaneously collapses the controller's initial calibration risk anchor $R_{\mathrm{cal}}$ from $[0.0300, 0.0383]$ (above targets) to $[0.0000, 0.00044]$ and removes conservative stratum feedback. Thus the operational deficit stems from the \emph{coupled audit-and-controller design} interacting with pre-launch risk anchoring, not mechanical budget crowding-out alone.
+  \item \textbf{Finding 3 --- Structural Collision Between Unlabeled PE Drift and Benign Packing (Section~\ref{sec:res_h3}):} Prioritizing escalation via unlabeled causal PE feature-group drift improves capture of drifting unseen malware families over \texttt{FIFO-Queue-No-Drift} in $22/24$ \texttt{EMBER2024} prediction configurations ($+0.47$ to $+2.91$\,pp across all $22$ LightGBM configs; $-0.70$\,pp on $2$ ResMLP configs). Yet legitimate packed benign software exhibits structural PE entropy/section anomalies indistinguishable from unlabeled malware drift, pushing packed-benign deferral ratios to $2.52\times$--$3.23\times$ pooled ($2.03\times$--$3.39\times$ per-seed, median $3.13\times$) in $24/24$ configurations---\textbf{$0/120$ joint per-seed passes} of the pre-registered $2\times$ benign-packer cap---while trailing or tying FIFO in $6/6$ \texttt{BODMAS} configurations ($-5.91$ to $0.00$\,pp).
+\end{itemize}
+
+Reporting this pre-registered negative study transparently provides concrete, auditable evidence against naive deployment of high-assurance conformal auditing loops under severe capacity constraints, and maps out exact statistical and architectural conditions required for future remedies.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Malware Concept Drift, Rejection, and Triage Benchmarks.}
+Pendlebury et al.~\cite{pendlebury2019tesseract} formalized spatial and temporal bias in malware evaluation, motivating chronological benchmarks such as BODMAS \cite{yang2021bodmas} and EMBER2024 \cite{joyce2025ember2024}. Conformal rejection frameworks---starting with TRANSCENDENT \cite{barbero2022transcendent} and extended to test-time adaptation in MADCAT \cite{roh2025madcat}, minimal-sample adaptation \cite{li2024revisiting}, semantic consistency prioritization on EMBER2024 \cite{alharbi2026staticcal}, and context-adaptive conformal rescue gating in C-GUARD \cite{imran2026cguard}---demonstrate strong offline detection or rejection metrics. However, VX-One \cite{santillana2026vxone} documented sharp calibration decay under temporal shift alongside certified EMBER2024 drift ($d_{\mathrm{TV}} \ge 0.15$--$0.24$), and Aurora \cite{herzog2025aurora} explicitly cautioned that monthly threshold recalibration with immediate, error-free annotations neither enforces hard analyst-capacity caps nor guarantees PE generalization.
+
+\paragraph{Online Conformal Risk Control Under Delay and Partial Feedback.}
+Adaptive Conformal Inference (ACI) \cite{gibbs2021aci} and Conformal Risk Control \cite{angelopoulos2024crc} spurred a wave of operational extensions: $\tau$-DACI \cite{elhalabi2026taudaci} decomposes $\tau$-step delayed ACI into $\tau$ interleaved sequences under full delayed observation; CA-OCRC \cite{wang2026caocrc} tracks at most $K$ delayed feedback signals via randomized proxy-delay IPW; OCPQ \cite{skalse2026ocpq} trades deployment rounds for exclusive label queries (noting practical conservatism); ExAUL \cite{lee2025exaul} addresses adversarial bandit abstention feedback; and SCRC \cite{xu2025scrc} and SCoRE \cite{bai2026score} provide selective conformal risk certificates under static exchangeability. Conformal drift localization \cite{hinder2026driftloc} replaces local two-sample tests with global conformal monitoring on image streams. Our study is the first controlled, multi-seed empirical stress test uniting these mechanisms under a single causal three-clock SOC budget on real Windows PE streams---revealing where asymptotic or static guarantees break down operationally in finite samples.
+
+\section{System Specification: \texttt{DeCon-Triage v2.2} and Three-Clock Protocol}
+\label{sec:method}
+
+To ensure that our empirical negative results cannot be dismissed as implementation shortcuts or data leakage, Figure~\ref{fig:framework} and the subsections below summarize the exact frozen design of \texttt{DeCon-Triage v2.2} audited prior to Stage 3 execution (with a single-file delayed-feedback observability timeline in Supplement Figure~S1).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig0_framework_architecture.pdf}
+  \caption{End-to-end architecture of \texttt{DeCon-Triage v2.2}. \textbf{(a)} Per-file Clock~1 tri-way triage path tracing an arriving PE binary from causal static features through frozen-model calibration and dual thresholds $(\lambda_w^0, \lambda_w^1)$ into \texttt{Allow}, drift-weighted \texttt{Escalate}, or \texttt{Block}; un-audited automated files remain permanently label-censored. \textbf{(b)} Concrete \texttt{EMBER2024} $\beta=5\%$ blind-week ticket split ($B_{\mathrm{cap}} = 911 = 684$ online escalations admitted at arrival $t_{\mathrm{admit}}=t_{\mathrm{arr}}$ + $227$ post-batch SRSWOR audit draws admitted at week close $t_{\mathrm{admit}}=t_{\mathrm{close}}$), showing how per-ticket delayed verdicts ($t_{\mathrm{admit}} + \Delta$, $\Delta \in \{0, 7, 30\}$\,d plus dropout) feed both the prudent Batch-DR/Serfling auditor (evaluated 30\,days post-close at $t_{\mathrm{close}} + 30$\,d) and the decoupled online controller updating $\lambda_{w+1}$.}
+  \label{fig:framework}
+\end{figure}
+
+\subsection{Zero-Leakage Ingestion, Deduplication, and Causal Feature Allowlist}
+\begin{itemize}
+  \item \textbf{\texttt{EMBER2024 Win32} \cite{joyce2025ember2024}:} Streamed from pinned Hugging Face commit \texttt{3d23efef} with pinned \texttt{thrember} extractor \texttt{0ef753e8}. Across $3{,}840{,}000$ raw physical rows in chronological (\texttt{first\_\allowbreak submission\_\allowbreak date\_\allowbreak utc}, \texttt{sha256}, member, row) order, causal prefix deduplication removes $1{,}920{,}006$ exact \texttt{sha256} duplicates and $665{,}226$ near-duplicates ($\mathrm{TLSH} \le 30$), retaining $1{,}254{,}768$ arrival events partitioned chronologically into \texttt{train} (\texttt{W1--40}: $816{,}837$), \texttt{val} (\texttt{W41--46}: $113{,}291$), \texttt{cal} (\texttt{W47--52}: $109{,}411$), and \texttt{blind} (\texttt{W53--64}: $215{,}229$). Only the exact 12 raw \texttt{thrember} static PE feature groups ($2{,}568$ dimensions, partitioned into 5 causal Welford drift groups in Clock~1) are admitted; all post-arrival metadata (\texttt{detection\_\allowbreak ratio}, \texttt{last\_\allowbreak analysis\_\allowbreak date}, \texttt{family}, \texttt{packer}, \texttt{caps}, \texttt{mbc}, \texttt{ttps}) are structurally excluded at inference and used solely for offline slicing.
+  \item \textbf{\texttt{BODMAS} \cite{yang2021bodmas}:} Native $2{,}381$-dimensional PE vectors deduplicated by prefix \texttt{sha256} yield $134{,}435$ events split chronologically $60/10/10/20\%$ into \texttt{train} ($80{,}661$), \texttt{val} ($13{,}443$), \texttt{cal} ($13{,}444$), and \texttt{blind} ($26{,}887$).
+  \item \textbf{Base Models and Calibration:} Primary base classifier is deterministic \texttt{LightGBM} \cite{ke2017lightgbm} ($500$ trees, $63$ leaves, seeds $42$--$46$); external architecture robustness uses a 2-block residual MLP (\texttt{ResMLP}, width $256$, LayerNorm+GELU, AdamW, cosine decay). Raw probabilities are calibrated on \texttt{val} (Platt vs.\ monotone cubic spline selected by 10-bin ECE) without ever touching \texttt{cal} or \texttt{blind}.
+\end{itemize}
+
+\subsection{Three-Clock Execution, SRSWOR Batch-DR Auditing, and Decoupled Control}
+Weekly total analyst capacity is locked causally from \texttt{cal} arrival rate before blind launch: $B_{\mathrm{cap}} = \lfloor \beta \widehat{N}_{\mathrm{cal}} \rfloor$ ($\beta \in \{0.01, 0.05\}$; yielding $B_{\mathrm{cap}} \in \{182, 911\}$/week on \texttt{EMBER2024} and $\{27, 138\}$/week on \texttt{BODMAS}). Unused tickets expire at week end. The system enforces three strictly ordered clocks:
+\begin{enumerate}
+  \item \textbf{Clock 1 (Real-Time File Arrival):} Given dual thresholds $\lambda_w = (\lambda_w^0, \lambda_w^1)$ targeting Auto-Allow False Omission Rate $\mathrm{FOR} \le \alpha_0 = 1\%$ and Auto-Block False Discovery Rate $\mathrm{FDR} \le \alpha_1 = 2\%$, each arriving PE file receives candidate action \texttt{Allow} ($\hat{p}_t \le \lambda_w^0$), \texttt{Block} ($\hat{p}_t \ge \lambda_w^1$), or \texttt{Escalate} ($\lambda_w^0 < \hat{p}_t < \lambda_w^1$). Escalation priority combines calibrated uncertainty and causal PE feature-group Welford drift $S_{\mathrm{esc}}(x_t) = (1 - 2|\hat{p}_t - 0.5|) + \omega_{\mathrm{drift}}\tilde{d}_{\mathrm{grp}}(x_t)$ (score-before-update over 5 static PE groups: header/general, section, imports/exports, strings, byte/entropy histograms), admitted against a daily triage sub-quota from $B_{\mathrm{tri}} = B_{\mathrm{cap}} - B_{\mathrm{aud}}$ via an exact closed-prefix integer-rank hurdle. Overflow or controller-infeasible items fall back deterministically to cost threshold $\tau_{\mathrm{fb}} = 1/6$.
+  \item \textbf{Clock 2 (Weekly Batch-Close SRSWOR Audit):} Reserves $B_{\mathrm{aud}} = \min(B_{\mathrm{cap}},\, \allowbreak\max(4, \lfloor 0.25 B_{\mathrm{cap}} \rfloor))$ audit tickets ($45$ or $227$/week on \texttt{EMBER2024}) allocated across executed \texttt{Allow} ($\mathcal{S}_{w,0}$, size $N_{w,0}$) and \texttt{Block} ($\mathcal{S}_{w,1}$, size $N_{w,1}$) strata with floor $n_{w,a} \ge \min(2, N_{w,a})$ so that both first-order ($p_{w,a} > 0$) and distinct-pair second-order inclusion probabilities ($p_{w,a,2} > 0$) are strictly positive. Drawing exact SRSWOR samples $\mathcal{A}_{w,a}$ at week close ($t_{\mathrm{admit}} = t_{\mathrm{close}}$) yields the design-unbiased, unclipped model-assisted Batch-DR risk estimator:
+  \begin{equation}
+    \hat{R}_{w,a}^{\mathrm{DR}} \;=\; \frac{1}{N_{w,a}} \sum_{i \in \mathcal{S}_{w,a}} m_{i,a} \;+\; \frac{1}{n_{w,a}} \sum_{i \in \mathcal{A}_{w,a}} (e_{i,a} - m_{i,a}),
+    \label{eq:batch_dr}
+  \end{equation}
+  where $m_{i,0} = \hat{p}_i, m_{i,1} = 1-\hat{p}_i$ and $e_{i,a} = \mathbf{1}\{Y_i \neq a\}$.
+  \item \textbf{Clock 3 (Delayed Maturation, Prudent Auditor vs.\ Decoupled Controller):} Every admitted ticket matures at $t_{\mathrm{admit}} + \Delta$ ($\Delta \in \{0, 7, 30\}$\,days, where $t_{\mathrm{admit}} = t_{\mathrm{arr}}$ for Clock~1 escalations and $t_{\mathrm{admit}} = t_{\mathrm{close}}$ for Clock~2 audit draws) or enters mutually exclusive \texttt{perm\_failed} dropout. At each post-close checkpoint (including the 30-day fixed-cohort checkpoint $t_{\mathrm{close}} + 30$\,d), the \emph{prudent auditor} forms a valid $95\%$ Serfling upper bound \cite{serfling1974probability} $U_{w,a}(t) + r_{w,a}$ placing all pending and \texttt{perm\_failed} draws at worst-case residual $(1 - m_{i,a})$. To prevent $\Delta=30$\,d cold-start lockouts (\texttt{W53--W56}), the \emph{online controller} uses a decoupled maturity-damped risk tracker initialized at pre-launch matured calibration anchor $R_{\mathrm{cal},a}$ (computed strictly from calibration weeks settled before blind launch) and updates $(\lambda_w^0, \lambda_w^1)$ over a discrete candidate grid $\Lambda_{\mathrm{grid}}$.
+\end{enumerate}
+
+\begin{proposition}[Finite-Population Unbiasedness and Coverage Validity]
+\label{prop:srswor}
+Under independent action-level SRSWOR draws $\mathcal{A}_{w,a}$ of size $n_{w,a} \ge \min(2, N_{w,a})$ with zero intra-week label feedback, $\hat{R}_{w,a}^{\mathrm{DR}}$ in Eq.~\eqref{eq:batch_dr} is conditionally design-unbiased for the true finite-population cohort risk $R_{w,a} = N_{w,a}^{-1}\sum_{i \in \mathcal{S}_{w,a}} e_{i,a}$, its finite-population variance $(1 - n_{w,a}/N_{w,a}) S_{r,w,a}^2 / n_{w,a}$ is unbiasedly estimable whenever $N_{w,a} \ge 2$, and the Serfling upper bound $U_{w,a}(t) + r_{w,a}$ guarantees $\ge 1-\delta$ finite-population coverage regardless of non-stationarity or pending/permanently failed draws (proof in Supplement Section~S1).
+\end{proposition}
+
+\section{Experimental Matrix (170 Formal Units, 5 Seeds)}
+\label{sec:setup}
+
+We executed the complete pre-registered 5-seed ($42$--$46$) experimental grid totaling $170$ formal units ($34$ execution rows $\times 5$ seeds) plus $5$ pilot runs, verified by synthetic RNG Gates A ($|\text{mean err}| = 0.0102$, Serfling coverage $0.999$) and B ($\chi^2_{14} = 25.82, p = 0.0273$):
+\begin{itemize}
+  \item \textbf{E1 (Primary \texttt{EMBER2024} LightGBM, 6 rows $\times 5 = 30$ units):} $\beta \in \{1\%, 5\%\} \times \Delta \in \{0, 7, 30\}$\,d across \texttt{DeCon-Triage} and 13 equal-budget comparators: \texttt{Sliding-Retrain-LGBM (Weekly)}, \texttt{C-GUARD-Style} \cite{imran2026cguard}, \texttt{OCPQ-Adapt} \cite{skalse2026ocpq}, \texttt{Aurora-PE} \cite{herzog2025aurora}, \texttt{ExAUL-Adapt-Visible} and \texttt{-Oracle} \cite{lee2025exaul}, \texttt{MADCAT-Causal-PE} \cite{roh2025madcat}, \texttt{Static-Cal-EMBER} \cite{alharbi2026staticcal}, \texttt{CA-OCRC-StrongAdapt} (DR and HT/IPW) \cite{wang2026caocrc}, \texttt{$\tau$-DACI-Adapt} and \texttt{-Full} \cite{elhalabi2026taudaci}, and \texttt{FIFO-Queue-No-Drift}.
+  \item \textbf{E1-ResMLP (External Architecture Robustness, 2 rows $\times 5 = 10$ units):} \texttt{EMBER2024} $\beta=5\%, \Delta \in \{7, 30\}$\,d with \texttt{ResMLP} base classifier across all non-retraining comparators.
+  \item \textbf{E3 (Controlled Mechanism Ablations, 4 rows $\times 5 = 20$ units):} \texttt{No-Audit-Strata}, \texttt{No-Inflight-Controller-2a} (unadjusted completed-only), and \texttt{No-Inflight-Controller-2b} (pessimistic auditor bound fed directly to controller) on \texttt{EMBER2024} $\beta \in \{1\%, 5\%\} \times \Delta \in \{7, 30\}$\,d.
+  \item \textbf{E4 (Delay, Informative Dropout, and Label-Noise Stress Matrix, 16 rows $\times 5 = 80$ units):} 8 stress mechanisms (heavy-tailed Pareto delay, class-dependent 2d/21d delay, queue-congestion delay, informative dropout $\pi_{\mathrm{comp}}(x,y)$, deterministic periodic label flips $\eta \in \{2\%, 5\%\}$, and stochastic Bernoulli flips $\eta \in \{2\%, 5\%\}$) evaluated across 2 weekly budgets ($\beta \in \{1\%, 5\%\}$), totaling $16$ stress configurations.
+  \item \textbf{E5 (External Temporal Replay on \texttt{BODMAS}, 6 rows $\times 5 = 30$ units):} Full $\beta \in \{1\%, 5\%\} \times \Delta \in \{0, 7, 30\}$\,d grid across all 14 methods plus E3 variants.
+\end{itemize}
+
+\section{Empirical Findings: Three Negative Results and Resource Trade-offs}
+\label{sec:results}
+
+\subsection{Finding 1: 100\% Valid Coverage vs.\ 10$\times$--88$\times$ Upper-Bound Imprecision}
+\label{sec:res_precision}
+
+Table~\ref{tab:coverage_precision} and Figure~\ref{fig:coverage} present the stark divergence between statistical coverage validity and operational audit precision. Across all $68/68$ fixed-cohort and $68/68$ replay slices ($100.0\%$ pass rate, minimum empirical coverage $1.000$), Proposition~\ref{prop:srswor} holds without a single failure.
+
+\input{tables/tab1_coverage_precision.tex}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig1_coverage_vs_upper_bound.pdf}
+  \caption{The validity--precision chasm under finite-budget SRSWOR auditing ($\Delta=7$\,d shown; pooled E1 summary in inset). Despite $100.0\%$ empirical coverage ($68/68$ fixed and $68/68$ replay), Day-30 Serfling risk upper bounds exceed the $1\%$ Allow and $2\%$ Block operational targets by $11.8\times$--$88.0\times$ across both strata ($20.4\times$--$88.0\times$ on Allow), saturating at $100.0\%$ on \texttt{BODMAS} $\beta=1\%$ even when realized true FDR is $0.30\%$.}
+  \label{fig:coverage}
+\end{figure}
+
+Yet reporting the one-sided Serfling upper confidence bound $U$ (alongside actual two-sided confidence interval width) separately from realized true risk exposes why valid finite-population certificates fail operationally at realistic SOC audit budgets:
+\begin{itemize}
+  \item On \texttt{EMBER2024} \texttt{E1} ($360$ cohort-weeks), Day-30 fixed-cohort Serfling upper confidence bound ($U$) medians are \textbf{$33.04\%$} Allow (IQR $[21.08\%, 42.79\%]$; actual Day-30 two-sided interval width median \textbf{$37.99$\,pp}; true FOR median $2.50\%$) and \textbf{$34.00\%$} Block (IQR $[23.64\%, 49.01\%]$; actual Day-30 two-sided interval width median \textbf{$39.63$\,pp}; true FDR median $4.39\%$). Even at $\beta=5\%$ ($227$ weekly audit tickets split across both strata), Day-30 upper confidence bounds remain $21.10\%$ Allow and $23.65\%$ Block---more than $10\times$--$21\times$ above the $1\%$/$2\%$ targets.
+  \item On \texttt{BODMAS} \texttt{E5} ($420$ cohort-weeks, smaller weekly volume $B_{\mathrm{cap}} \in \{27, 138\}$), pooled upper-bound medians inflate to \textbf{$69.61\%$} Allow (true $0.10\%$) and \textbf{$71.96\%$} Block (true $0.33\%$), with the $\beta=1\%$ Block upper bound saturating at a vacuous \textbf{$100.0\%$} despite realized FDR of $0.30\%$--$0.41\%$.
+  \item On \texttt{ResMLP} ($\beta=5\%, 120$ cohort-weeks), upper-bound medians similarly remain \textbf{$20.44\%$} Allow (true $2.43\%$) and \textbf{$24.44\%$} Block (true $4.79\%$).
+\end{itemize}
+The mathematical bottleneck is fundamental: because non-parametric Serfling concentration scales as $O(\sqrt{\log(1/\delta)/n_{w,a}})$ for residuals bounded in $[-1, 1]$, certifying a $1\%$--$2\%$ upper bound on a single weekly stratum requires $n_{w,a} \sim 10^3$--$10^4$ audited files per stratum per week---orders of magnitude beyond what $1\%$--$5\%$ SOC human triage budgets can allocate to automated strata.
+
+\subsection{Finding 2: Consistent 60/60 Equal-Budget Operational Penalty vs.\ Weekly Retraining}
+\label{sec:res_retrain}
+
+Table~\ref{tab:paired_retrain}, Table~\ref{tab:all_baselines}, and Figure~\ref{fig:retrain} report the exact week-paired equal-budget comparison against weekly \texttt{Sliding-Retrain-LGBM} and the full 14-method benchmark.
+
+\input{tables/tab2_paired_retrain.tex}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig2_equal_budget_60pairs.pdf}
+  \caption{Equal-budget weekly-paired comparison of \texttt{DeCon-Triage} minus \texttt{Sliding-Retrain-LGBM (Weekly)} across all $60$ budget$\times$delay$\times$seed pairs (bars: 5-seed means; whiskers: exact min--max range across seeds 42--46). \textbf{(a)} Automated disposition error is strictly higher in $60/60$ pairs ($+0.31$ to $+2.20$\,pp on \texttt{EMBER2024}; $+0.08$ to $+0.20$\,pp on \texttt{BODMAS}). \textbf{(b)} Malicious error capture $\mathrm{MEC}_w$ is lower in $59/60$ pairs ($30/30$ \texttt{EMBER2024}, $29/30$ \texttt{BODMAS}).}
+  \label{fig:retrain}
+\end{figure}
+
+Across all $60$ primary budget$\times$delay$\times$seed contrasts, \texttt{DeCon-Triage} never once beats equal-budget weekly retraining on automated disposition error ($60/60$ higher):
+\begin{itemize}
+  \item \textbf{\texttt{EMBER2024} \texttt{E1} ($30/30$ higher error, $30/30$ lower $\mathrm{MEC}_w$):} At $\beta=1\%$, \texttt{DeCon-Triage} increases auto-disposition error by $+0.312$ to $+0.487$\,pp means ($+0.277$ to $+0.608$\,pp per-seed) while reducing $\mathrm{MEC}_w$ by $-0.679$ to $-0.702$\,pp. At $\beta=5\%$, where weekly retraining leverages all $911$ labeled escalation tickets per week to adapt decision boundaries to incoming drift, the gap widens sharply to \textbf{$+1.803$ to $+2.199$\,pp higher error} ($+1.739$ to $+2.334$\,pp per-seed; e.g., $3.630\%$ vs.\ $1.508\%$ at $5\%$/7\,d) and \textbf{$-3.402$ to $-3.614$\,pp lower $\mathrm{MEC}_w$} ($0.416\%$ vs.\ $4.023\%$ at $5\%$/7\,d).
+  \item \textbf{\texttt{BODMAS} \texttt{E5} ($30/30$ higher error, $29/30$ lower $\mathrm{MEC}_w$):} Because \texttt{BODMAS} has much lower baseline error ($0.11\%$--$0.19\%$), absolute gaps are smaller yet directionally identical: $+0.078$ to $+0.200$\,pp higher error ($+0.018$ to $+0.210$\,pp per-seed, $30/30$ pairs) and $-0.018$ to $-0.265$\,pp lower $\mathrm{MEC}_w$ ($29/30$ pairs; sole non-negative seed $+0.024$\,pp at $5\%$/0\,d).
+  \item \textbf{Broader Equal-Budget Baseline Matrix (Table~\ref{tab:all_baselines}):} Even among \emph{non-retraining} comparators that share the exact same frozen base classifier, methods devoting their full budget to selective triage without auditing automated strata---\texttt{C-GUARD-Style} ($1.917\%$ err, $3.990\%$ $\mathrm{MEC}_w$), \texttt{OCPQ-Adapt} ($1.915\%$, $3.986\%$), and \texttt{Aurora-PE} ($1.993\%$, $3.936\%$) on \texttt{EMBER2024} $5\%$/7\,d, as well as the same ordering on \texttt{BODMAS} and \texttt{ResMLP} ($2.498\%$--$2.922\%$ vs.\ $4.012\%$ for \texttt{DeCon-Triage})---consistently outperform \texttt{DeCon-Triage}.
+\end{itemize}
+
+\input{tables/tab3_all_baselines.tex}
+
+\subsection{Mechanistic Root-Cause Analysis: Coupled Audit + Controller Cost (\texttt{E3} Ablation)}
+\label{sec:res_e3}
+
+Why does \texttt{DeCon-Triage} trail not only weekly retraining but also frozen-model comparators? A naive interpretation would blame pure mechanical budget cannibalization (diverting $25\%$ of $B_{\mathrm{cap}}$ from triage into audit draws). Our \texttt{E3} ablation and exact accounting in Table~\ref{tab:e3_coupled} and Figure~\ref{fig:e3} prove that the true mechanism is subtler and more informative.
+
+\input{tables/tab4_e3_coupled.tex}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig3_coupled_design_e3.pdf}
+  \caption{Mechanistic root-cause decomposition of the \texttt{E3} ablation on \texttt{EMBER2024} ($\beta=5\%, \Delta=7$\,d). \textbf{(a)} 5-seed mean rates (seeds 42--46): disabling audited strata (\texttt{No-Audit-Strata}) cuts automated error ($3.630\% \to 3.054\%$) and increases $\mathrm{MEC}_w$ $5.22\times$ ($0.416\% \to 2.172\%$). \textbf{(b1)} Deterministic weekly blind quota (identical across all 5 seeds): both arms receive the identical weekly blind triage quota $B_{\mathrm{tri}}=684$ (the $227$ removed audit slots are left unused, \emph{not} reallocated). \textbf{(b2)} Seed-42 illustrative calibration anchor: simultaneously, \texttt{No-Audit-Strata} drops the initial controller risk anchor $R_{\mathrm{cal}}$ from $[0.0300, 0.0383]$ (above targets) to $[0.0000, 0.00044]$, proving that the $5.22\times$ shift reflects the \emph{coupled audit-plus-controller design} rather than isolated mechanical ticket crowding-out.}
+  \label{fig:e3}
+\end{figure}
+
+At \texttt{EMBER2024} $\beta=5\%, \Delta=7$\,d, switching from \texttt{DeCon-Triage (Full)} to \texttt{No-Audit-Strata} reduces automated error from $3.630\%$ to $3.054\%$ and raises $\mathrm{MEC}_w$ by \textbf{$5.22\times$} ($0.416\% \to 2.172\%$; and $6.0\times$ at $\beta=1\%, \Delta=7$\,d, $0.083\% \to 0.499\%$). Yet inspecting the exact per-arm ledger reveals two simultaneous changes:
+\begin{enumerate}
+  \item \textbf{Identical Triage Quota ($B_{\mathrm{tri}}=684$/week; no reallocation):} In the pre-registered \texttt{E3} harness, \texttt{No-Audit-Strata} reduces cumulative paid audit draws across all 18 \texttt{cal + blind} weeks from $4{,}140 \to 0$ (of which $12\times 227 = 2{,}724$ occur in the 12 blind weeks; $822 \to 0$ across 18 weeks at $\beta=1\%$), \emph{without} reallocating those $227$ weekly audit tickets to triage ($B_{\mathrm{tri}}$ stays fixed at $684$/week, vs.\ $911$/week for \texttt{Weekly Retrain}). Hence mechanical quota crowding-out cannot explain the $5.22\times$ jump between \texttt{DeCon Full} and \texttt{No-Audit-Strata}.
+  \item \textbf{Simultaneous Initial Risk-Anchor Shift and Controller Feedback:} Under \texttt{DeCon Full}, pre-launch calibration audits accurately measure that the frozen classifier already exceeds the $1\%$/$2\%$ risk targets ($R_{\mathrm{cal}} = [0.02999, 0.03831]$ at $5\%$/7\,d and $[0.01145, 0.04553]$ at $5\%$/30\,d on seed 42; violating precondition \texttt{H1} in $2/3$ $\Delta=30$\,d Stop Rule 1 checks). Coupled with audited blind-stratum feedback, this persistently drives the dual-threshold controller toward conservative threshold contraction / fallback (cumulative 18-week \texttt{operational\_tickets} $= 8{,}637$), starving the informative escalation band. Removing audited strata collapses $R_{\mathrm{cal}}$ to $[0.00000, 0.00044]$ and eliminates stratum risk feedback, allowing the controller to keep a wider escalation band (cumulative 18-week \texttt{operational\_tickets} $= 9{,}126$) and capture $5.22\times$ more malicious errors.
+\end{enumerate}
+This distinction is critical for future system designers: the $5.22\times$ operational cost is a property of the \emph{coupled audit-and-controller architecture} when base-model calibration errors already exceed aggressive $1\%$/$2\%$ targets, whereas closing the remaining gap to \texttt{Weekly Retrain} ($3.054\% \to 1.508\%$ error; $2.172\% \to 4.023\%$ $\mathrm{MEC}_w$) is plausibly attributable to full-budget triage utilization ($684 \to 911$/week), periodic model weight adaptation, or their interaction---a testable explanation that future dedicated budget-reallocation-only and retraining-only ablations should isolate.
+
+\subsection{Finding 3: H3 Drift Prioritization vs.\ Packed-Benign Over-Deferral and Stop Rules}
+\label{sec:res_h3}
+
+Figure~\ref{fig:h3} (with the complete 30-configuration breakdown in Supplement Table~S1) evaluates pre-registered hypothesis \texttt{H3}: whether causal PE feature-group drift prioritization captures more drifting unseen malware families than \texttt{FIFO-Queue-No-Drift} while keeping packed-benign escalation $\le 2\times$ that of non-packed benign files.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig4_h3_drift_vs_packer.pdf}
+  \caption{Pre-registered \texttt{H3} drift-priority evaluation across all 30 prediction configurations ($24$ \texttt{EMBER2024} + $6$ \texttt{BODMAS}, 5 seeds each). \textbf{(a)} On \texttt{EMBER2024} (cross-seed cumulative denominator $n_{\mathrm{du}}=860 = 5 \times 172$ drifting unseen-family evaluations per configuration across seeds 42--46), drift prioritization lifts unseen-family capture in $22/24$ configurations ($+0.47$ to $+2.91$\,pp on LightGBM; $-0.70$\,pp on ResMLP), yet breaches the $2\times$ packed-benign deferral cap in $24/24$ configurations ($2.52\times$--$3.23\times$ pooled; $0/120$ joint per-seed passes). \textbf{(b)} On \texttt{BODMAS} (cross-seed cumulative denominator $n_{\mathrm{du}}=745 = 5 \times 149$ evaluations across 5 seeds), drift prioritization trails or ties FIFO in $6/6$ settings ($-5.91$ to $0.00$\,pp).}
+  \label{fig:h3}
+\end{figure}
+
+The results reveal a sharp security-domain trade-off:
+\begin{itemize}
+  \item \textbf{EMBER2024 ($22/24$ capture gain, $24/24$ packer-cap breach, $0/120$ joint pass):} On all $22$ \texttt{LightGBM} configurations (\texttt{E1} + \texttt{E4} stress variants), causal PE drift raises unseen drifting-family capture over FIFO by $+0.47$ to $+2.91$\,pp (cross-seed cumulative $n_{\mathrm{du}}=860 = 5 \times 172$ evaluations), while underperforming FIFO by $-0.70$\,pp on both \texttt{ResMLP} configurations. However, across \emph{every single} \texttt{EMBER2024} configuration ($24/24$ pooled: $2.52\times$--$3.23\times$; $120/120$ per-seed: $2.03\times$--$3.39\times$, median $3.13\times$), packed benign executables trigger elevated section-entropy, string, and byte-histogram z-scores, causing over-deferral above the $2\times$ ceiling and yielding \textbf{$0/120$ joint passes}.
+  \item \textbf{BODMAS ($0/6$ positive gain):} On external \texttt{BODMAS} replay (cross-seed cumulative $n_{\mathrm{du}}=745 = 5 \times 149$ evaluations), drift prioritization trails FIFO at $\Delta \in \{0, 7\}$\,d ($-0.81$\,pp at $1\%$; $-5.91$\,pp at $5\%$: $1.21\%$ vs.\ $7.11\%$) and ties at $0.00\%$ at $\Delta=30$\,d.
+  \item \textbf{Pre-Registered Stop Rules Audit (Supplement Section~S3):} Stop Rule 1 (cold-start $\Delta=30$\,d lockout under calibrated precondition \texttt{H1}) was evaluable on $1/3$ runs (\texttt{EMBER2024} $1\%$/30\,d, $0$ triggers) and had \texttt{H1\_PRECONDITION\_UNMET} on $2/3$ runs ($5\%$/30\,d LightGBM and ResMLP, where $R_{\mathrm{cal}}$ already exceeded $\alpha_a - 0.002$). Stop Rule 2 (testing whether \texttt{DeCon-Triage}'s weekly Auto-Allow FOR exceeds $\alpha_0 + 0.01 = 2\%$ while \texttt{ExAUL-Adapt-Oracle} stays $\le \alpha_0 + 0.005 = 1.5\%$ in $\ge 4/12$ EMBER weeks or $\ge \lceil W_{\mathrm{blind}}/3 \rceil$ BODMAS bins; evaluated separately from the $68/68$ coverage gate) triggered \textbf{$0/14$} primary runs and \textbf{$0/16$} E4 stress runs. Stop Rule 3 triggered on \textbf{$4/24$} configurations.
+\end{itemize}
+
+\section{Discussion: Design Lessons for Operational SOC Triage}
+\label{sec:discussion}
+
+Our 170-unit empirical study does not imply that conformal calibration or auditing has no role in malware defense; rather, it clarifies \emph{when} finite-budget auditing helps versus harms and yields four actionable guidelines:
+\begin{enumerate}
+  \item \textbf{Do not use per-week non-parametric Serfling bounds to gate $1\%$--$2\%$ SLAs under $1\%$--$5\%$ budgets:} With $n_{w,a} \approx 20$--$120$ draws per stratum, worst-case finite-population upper confidence bounds structurally exceed operational targets by $10\times$--$88\times$ (with Day-30 two-sided interval width medians of $37.99$\,pp Allow and $39.63$\,pp Block on \texttt{EMBER2024} \texttt{E1}). Tightening certificates requires either multi-month pooled auditing, variance-adaptive empirical-Bernstein / martingale bounds leveraging high-accuracy control variates, or decoupling audit monitoring completely from automated threshold actuation.
+  \item \textbf{Invest scarce analyst labels in periodic model adaptation before permanent stratum auditing:} Under persistent temporal drift (\texttt{EMBER2024}, $d_{\mathrm{TV}} \ge 0.15$--$0.24$), retraining \texttt{LightGBM} weekly on matured escalation labels reduces automated error by $1.80$--$2.20$\,pp at $\beta=5\%$---far outweighing any threshold-only conformal adjustment on a frozen base classifier.
+  \item \textbf{Separate feasibility checking from conservative actuation when base risk exceeds SLA:} Feeding an accurate but above-SLA pre-launch anchor $R_{\mathrm{cal}}$ directly into a dual-threshold risk controller traps the triage queue in conservative contraction ($5.22\times$ $\mathrm{MEC}_w$ drop in \texttt{E3}). Operational controllers should trigger explicit SLA-violation alerts rather than silently collapsing escalation bandwidth.
+  \item \textbf{Decouple benign packer signatures from unlabeled PE drift scores:} Unsupervised PE group z-scores conflate legitimate commercial packers with novel malware families ($2.03\times$--$3.39\times$ benign-packer deferral). Future drift-aware queues must incorporate packer-invariant representations or lightweight signature/certificate allowlisting before computing drift priority.
+\end{enumerate}
+
+\paragraph{Limitations.}
+Because public \texttt{EMBER2024} and \texttt{BODMAS} archives do not ship SOC ticket-closure timestamps, our delay distributions ($\Delta \in \{0, 7, 30\}$\,d plus E4 stress variants) are controlled simulations anchored on real chronological submission order and real retrospective labels. Furthermore, our findings specifically evaluate weekly batch-close SRSWOR with non-parametric Serfling bounds and frozen-weight dual-threshold control; hybrid systems that pair periodic weight retraining with low-overhead, variance-adaptive periodic audits remain a promising avenue for future investigation.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Through a strictly pre-registered, zero-leakage 170-unit empirical study across \texttt{EMBER2024 Win32} and \texttt{BODMAS}, we demonstrated that statistically valid finite-budget delayed-feedback conformal auditing is not sufficient for superior operational malware triage. While stratified SRSWOR Batch-DR auditing achieves $100.0\%$ empirical coverage across all $68/68$ fixed and replay evaluations and $0/16$ Stop Rule~2 stress triggers, (1) Day-30 Serfling upper confidence bounds exceed the $1\%$/$2\%$ SOC targets by $10\times$--$88\times$ (with Day-30 two-sided interval width medians of $37.99$\,pp Allow and $39.63$\,pp Block on \texttt{EMBER2024} \texttt{E1}), (2) the coupled audit-and-controller architecture incurs higher automated error in $60/60$ equal-budget pairs and lower malicious error capture in $59/60$ pairs relative to weekly retraining, and (3) unlabeled PE feature-group drift prioritization fails the benign-packer neutrality cap in $24/24$ \texttt{EMBER2024} configurations ($0/120$ joint passes). Quantifying these exact resource trade-offs provides a grounded baseline for designing practical, capacity-aware SOC triage pipelines.
+
+\section*{Statements and Declarations}
+\noindent\textbf{CRediT Author Contributions:} \textbf{Xingqi Wang:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data Curation, Writing -- Original Draft, Writing -- Review \& Editing, Visualization, Supervision, Project administration.
+
+\noindent\textbf{Funding:} This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\noindent\textbf{Declaration of Competing Interest:} The author declares that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\noindent\textbf{Declaration of Generative AI and AI-Assisted Technologies in the Manuscript Preparation Process:} During the preparation of this work, the author conceived and directed all research design, methodology, theoretical framing, and scientific conclusions, and used generative AI tools (Google Gemini and OpenAI Codex) solely as auxiliary execution assistants for language polishing, LaTeX formatting, and software/verification scripting under the author's direct supervision. All empirical experiments, statistical computations, and figures were produced deterministically from the public \texttt{EMBER2024} and \texttt{BODMAS} benchmarks via executable Python code. After using these tools/services, the author thoroughly reviewed, verified, and edited all content as needed and takes full responsibility for the content of the published article.
+
+\noindent\textbf{Data and Code Availability:} All experiments rely on publicly available Windows PE malware benchmarks: \texttt{EMBER2024} (Hugging Face commit \texttt{3d23efef}, \texttt{thrember} commit \texttt{0ef753e8}) and \texttt{BODMAS}. Full code, split locks, frozen evaluation manifests, table exporters, and figure-generation scripts are maintained in the private archival GitHub repository \url{https://github.com/693623649-border/decon-triage} (archival release \texttt{v2.2.0-archive.1} and submission release \texttt{submission-v1}); read-only access is available to editors and reviewers upon request during peer review, and the repository will be opened publicly with a persistent archival DOI upon acceptance.
+
+\FloatBarrier
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

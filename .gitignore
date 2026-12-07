@@ -17,9 +17,13 @@ client_secret*.json
 /data/
 /checkpoints/
 /results/
-/figures/
 /wandb/
-/manuscript/*
-!/manuscript/data/
+/deliverables/
+manuscript/*.aux
+manuscript/*.bbl
+manuscript/*.blg
+manuscript/*.log
+manuscript/*.out
+manuscript/*.toc
 /manuscript/data/*
 !/manuscript/data/paper3_frozen_tables.json

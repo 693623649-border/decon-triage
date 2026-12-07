@@ -1,0 +1,5 @@
+- 170-unit pre-registered study of finite-budget delayed conformal malware triage.
+- SRSWOR auditing hits 100% coverage (68/68), yet Day-30 bounds reach 33-72%.
+- DeCon trails equal-budget weekly retraining in 60/60 auto-error pairs.
+- E3 proves 5.22x MEC_w cost stems from coupled audit+controller design (B_tri=684).
+- PE drift lifts unseen capture (22/24) but fails 2x packer cap in 24/24 EMBER runs.
